@@ -37,6 +37,9 @@ jobs:
           "ies-incus-runtime @ git+https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem.git@80438b6f34f180c2a83a57c2bebca50a117cc948#subdirectory=runtime/python"
       - name: Install KIM daemon package without duplicating runtime dependencies
         run: python3 -m pip install --no-deps -e kapsule-incus-manager/daemon
+      - name: Compile KIM daemon modules
+        working-directory: kapsule-incus-manager/daemon
+        run: python3 -m compileall -q kim
       - name: Run client compatibility tests
         working-directory: kapsule-incus-manager/daemon
         run: python3 -m pytest tests/test_incus_client.py tests/test_ies_provider.py -q
