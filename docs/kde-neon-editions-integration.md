@@ -17,16 +17,17 @@ IES remains the upstream authority for shared Incus engine contracts and capabil
 
 KIM does not become the KDE Neon ISO builder or package repository. KDE Neon Editions does not embed or fork KIM's Incus client, daemon, or provisioning implementation. KIM must not depend on KDE Neon Editions.
 
-## Existing API surface
+## Existing API surface and current limitations
 
-KIM's canonical OpenAPI document is `kapsule-incus-manager/api/schema/openapi.yaml` and currently defines the v1 instance, image, profile, project, operation, event, and provisioning APIs. KDE Neon integration must use the documented daemon API (or its explicitly equivalent supported CLI), never call Incus directly from edition build scripts.
+KIM's canonical OpenAPI document is `kapsule-incus-manager/api/schema/openapi.yaml`. It currently declares API path `/api/v1` and OpenAPI specification version `0.1.0`; this is a pre-1.0 API and must not be treated as a stable external compatibility promise.
 
-The integration manifest records the intended provider relationship and capability mapping. It is not a claim that a remote SDK, stable external authentication scheme, or automatic service discovery is already shipped.
+The OpenAPI server currently points to `http://127.0.0.1:8765`. That is a loopback/local-daemon interface, not a supported remote endpoint. The current contract does not establish authenticated remote transport or service discovery. Consequently, hosted build runners and separate machines must not attempt to consume KIM remotely until a secure authenticated transport and authorization model are implemented and tested.
 
 ## Runtime contract and safe activation
 
 - KIM daemon and a reachable Incus server are prerequisites for guest operations.
-- The consumer must verify KIM API compatibility and required capabilities before enabling KIM-backed actions.
+- The consumer must pin the exact KIM API specification version and verify required capabilities before enabling KIM-backed actions.
+- Remote consumption is unsupported until secure authenticated transport and authorization are defined.
 - No KIM installation, Incus installation, host socket exposure, guest creation, or network/storage mutation is triggered by building or installing a KDE Neon edition.
 - Image references, profile names, architecture, release, and resource limits must be explicit per test/deployment; do not guess image aliases.
 - Destructive actions require explicit operator intent and must be restricted to uniquely named disposable test instances.
@@ -39,13 +40,14 @@ KDE Neon Editions may select a guest intent for each maintained edition (User, T
 ## Qualification gates
 
 1. Validate the consumer manifest against this provider contract.
-2. Verify the KIM API version and required endpoints/capabilities against the checked-out KIM OpenAPI document.
-3. Validate profile references against KIM's published profile library.
-4. Run API contract tests against a local/mock KIM daemon without mutating a host.
-5. Run live lifecycle tests only against an explicitly configured disposable Incus environment.
-6. Record KIM revision, IES contract version, image fingerprint, architecture, test result, and cleanup result.
-7. Enable a production/default workflow only after the above gates pass and the operator explicitly configures the target.
+2. Pin and verify the KIM OpenAPI specification version and required operations.
+3. Define authenticated remote transport before any cross-host or hosted-runner integration.
+4. Validate profile references against KIM's published profile library.
+5. Run API contract tests against a local/mock KIM daemon without mutating a host.
+6. Run live lifecycle tests only against an explicitly configured disposable Incus environment.
+7. Record KIM revision, IES contract version, image fingerprint, architecture, test result, and cleanup result.
+8. Enable a production/default workflow only after the above gates pass and the operator explicitly configures the target.
 
 ## Current implementation status
 
-This integration is **contract-defined, not yet runtime-connected**. The KIM API and existing profile library provide the underlying management surface, but this change does not add a KDE Neon client, automatically provision guests, or prove live Incus compatibility. Runtime wiring and disposable end-to-end tests remain required before calling KIM the active default execution provider.
+This integration is **contract-defined, not yet runtime-connected**. KIM's existing API and profile library provide the baseline management surface, but the pre-1.0 API, loopback-only server declaration, missing authenticated remote contract, absent KDE Neon client, and unqualified edition image references prevent safe unattended cross-project activation. Runtime wiring and disposable end-to-end tests remain required before calling KIM the active default execution provider.
