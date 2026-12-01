@@ -7,7 +7,9 @@ provider:
     specification: kapsule-incus-manager/api/schema/openapi.yaml
     base_path: /api/v1
     current_spec_version: 0.1.0
-    compatibility_major: 1
+    stability: experimental-pre-1.0
+    transport: loopback-only-current-openapi-server
+    remote_access: unsupported-until-authenticated-transport-is-defined
   upstream:
     id: incus-engine-subsystem
     repository: Interested-Deving-1896/Incus-Engine-Subsystem
@@ -43,7 +45,9 @@ capabilities:
     - kde_neon_package_repository
     - iso_signing_or_publication
 compatibility:
-  require_api_major_match: true
+  require_api_path_version_match: true
+  require_spec_version_pin: true
+  require_provider_capability_probe: true
   require_explicit_image_reference: true
   require_architecture_match: true
   require_disposable_target_for_live_tests: true
