@@ -17,12 +17,21 @@ from .api.dbus.service import DBusService
 from .api.rest.app import build_app
 from .events import EventBus
 from .incus.client import IncusClient
+from .incus.provider import validate_ies_provider
 from .resources import poll_resource_usage
 
 logger = logging.getLogger(__name__)
 
 
 async def _run(host: str, port: int) -> None:
+    provider = validate_ies_provider()
+    logger.info(
+        "IES runtime provider ready: package=%s api=%s.%s capabilities=%s",
+        provider["package_version"],
+        provider["runtime_api_major"],
+        provider["runtime_api_minor"],
+        ",".join(provider["capabilities"]),
+    )
     incus = IncusClient()
     bus = EventBus()
 
