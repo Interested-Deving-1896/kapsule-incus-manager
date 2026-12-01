@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import ies_incus_runtime.client as _mod
 from ies_incus_runtime.client import IncusClient
+from kim.incus.client import IncusClient as KIMIncusClient
 
 
 def make_client() -> IncusClient:
@@ -72,3 +73,7 @@ def test_list_remote_names_includes_all() -> None:
     assert "local" in names
     assert "a" in names
     assert "b" in names
+
+
+def test_kim_compatibility_import_uses_ies_runtime() -> None:
+    assert KIMIncusClient is IncusClient
