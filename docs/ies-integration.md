@@ -61,3 +61,21 @@ This first change establishes registration and a versioned contract, not the
 runtime hand-off itself. Runtime completion requires a released IES artifact,
 a KIM adapter using it, startup compatibility checks, contract tests, and
 end-to-end parity across daemon, REST, D-Bus, CLI, desktop, and web surfaces.
+
+
+## Runtime provider adoption (initial)
+
+IES now publishes the Python runtime package at
+`runtime/python` in the upstream repository. KIM pins the package to immutable
+commit `2d785d4bd7beafec596e4fa03e777542aae4d91f` and retains the `kim.incus.client` import path as a
+compatibility facade. The transport implementation is therefore upstream-owned
+without forcing changes across KIM's daemon, plugins, REST, D-Bus, CLI, or UI
+layers.
+
+This is an initial provider adoption, not a declaration that every capability
+in the broader contract is complete. The runtime package initially preserves
+the existing KIM Incus client implementation and method surface. Follow-up work
+must add capability discovery, explicit version negotiation, and contract
+tests for each supported operation before removing fallback or claiming full
+feature parity. The remote TLS policy also requires an explicit security review
+before production hardening is considered complete.
