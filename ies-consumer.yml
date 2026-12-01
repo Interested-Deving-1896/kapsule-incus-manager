@@ -12,9 +12,12 @@ upstream:
   contract_version: 1
 
 integration:
-  status: contract-defined-runtime-not-yet-connected
-  runtime_dependency: none
-  current_incus_client: daemon/kim/incus/client.py
+  status: runtime-provider-consumed-from-pinned-ies-commit
+  runtime_dependency: ies-incus-runtime
+  runtime_dependency_source: https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem
+  runtime_dependency_commit: 2d785d4bd7beafec596e4fa03e777542aae4d91f
+  compatibility_facade: daemon/kim/incus/client.py
+  upstream_runtime_package: ies_incus_runtime
   migration_strategy: adapter-first-with-verified-fallback
   forbid_circular_dependency: true
   forbid_implicit_source_vendoring: true
