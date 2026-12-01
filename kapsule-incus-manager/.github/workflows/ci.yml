@@ -8,6 +8,41 @@ on:
 
 jobs:
 
+  integration-contracts:
+    name: Validate upstream and downstream integration contracts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install YAML parser
+        run: python -m pip install pyyaml
+      - name: Validate integration manifests and dependency direction
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          ies = yaml.safe_load(Path("ies-consumer.yml").read_text())
+          kde = yaml.safe_load(Path("kde-neon-integration.yml").read_text())
+
+          assert ies["consumer"]["id"] == "kapsule-incus-manager"
+          assert ies["upstream"]["id"] == "incus-engine-subsystem"
+          assert ies["upstream"]["relationship"] == "downstream-consumer"
+          assert ies["integration"]["forbid_circular_dependency"] is True
+
+          assert kde["provider"]["id"] == "kapsule-incus-manager"
+          assert kde["consumer"]["id"] == "kde-neon-editions"
+          assert kde["integration"]["forbid_reverse_dependency"] is True
+          assert kde["integration"]["forbid_automatic_host_mutation"] is True
+          assert kde["compatibility"]["require_explicit_image_reference"] is True
+          assert set(kde["capabilities"]["required"]) >= {
+              "instance_lifecycle", "images", "profiles", "operations", "events"
+          }
+          print("OK: IES -> KIM -> KDE Neon contract direction and safety gates validated")
+          PY
+
   # ── Python daemon + CLI ──────────────────────────────────────────────────────
   python:
     name: Python (daemon + CLI)
