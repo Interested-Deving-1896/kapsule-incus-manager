@@ -34,7 +34,7 @@ jobs:
       - name: Install the pinned IES runtime
         run: >-
           python3 -m pip install
-          "ies-incus-runtime @ git+https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem.git@c3d021ed8e52c8919c7697f1212dc0846d50e956#subdirectory=runtime/python"
+          "ies-incus-runtime @ git+https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem.git@c374ba78afe382d6b64f306402a4cd817094acd3#subdirectory=runtime/python"
       - name: Install KIM daemon package without duplicating runtime dependencies
         run: python3 -m pip install --no-deps -e kapsule-incus-manager/daemon
       - name: Run client compatibility tests
