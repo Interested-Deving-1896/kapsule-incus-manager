@@ -1,0 +1,50 @@
+schema_version: 1
+provider:
+  id: kapsule-incus-manager
+  repository: Interested-Deving-1896/kapsule-incus-manager
+  role: incus-guest-lifecycle-and-orchestration-provider
+  api:
+    specification: kapsule-incus-manager/api/schema/openapi.yaml
+    base_path: /api/v1
+    current_spec_version: 0.1.0
+    compatibility_major: 1
+  upstream:
+    id: incus-engine-subsystem
+    repository: Interested-Deving-1896/Incus-Engine-Subsystem
+    relationship: upstream-provider
+    contract_version: 1
+consumer:
+  id: kde-neon-editions
+  repository: Interested-Deving-1896/kde-neon-editions
+  relationship: downstream-consumer
+integration:
+  status: contract-defined-runtime-not-yet-connected
+  default_role: primary-guest-lifecycle-provider-after-qualification
+  build_system_owner: consumer
+  guest_os_package_composition_owner: consumer
+  incus_client_owner: provider
+  forbid_consumer_direct_incus_access: true
+  forbid_reverse_dependency: true
+  forbid_automatic_host_mutation: true
+capabilities:
+  required:
+    - instance_lifecycle
+    - images
+    - profiles
+    - operations
+    - events
+  optional:
+    - projects
+    - networks
+    - storage
+    - generic_linux_container_provisioning
+  explicitly_not_provided:
+    - kde_neon_iso_build
+    - kde_neon_package_repository
+    - iso_signing_or_publication
+compatibility:
+  require_api_major_match: true
+  require_explicit_image_reference: true
+  require_architecture_match: true
+  require_disposable_target_for_live_tests: true
+  require_cleanup_evidence: true
