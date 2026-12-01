@@ -1,7 +1,7 @@
 """Tests for IncusClient multi-remote management (no live Incus required)."""
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import ies_incus_runtime.client as _mod
 from ies_incus_runtime.client import IncusClient
