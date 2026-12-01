@@ -20,7 +20,7 @@ integration:
   provider_compatibility_check: daemon-startup-fail-closed
   compatibility_facade: daemon/kim/incus/client.py
   upstream_runtime_package: ies_incus_runtime
-  migration_strategy: adapter-first-with-verified-fallback
+  migration_strategy: compatibility-facade-over-pinned-ies-runtime
   forbid_circular_dependency: true
   forbid_implicit_source_vendoring: true
 
