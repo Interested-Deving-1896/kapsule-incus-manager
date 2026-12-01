@@ -1,19 +1,6 @@
 name: Test IES runtime consumer integration
 
-'on':
-  pull_request:
-    paths:
-      - "kapsule-incus-manager/daemon/**"
-      - "ies-consumer.yml"
-      - "docs/ies-integration.md"
-      - ".github/workflows/test-ies-consumer.yml"
-  push:
-    branches: [main]
-    paths:
-      - "kapsule-incus-manager/daemon/**"
-      - "ies-consumer.yml"
-      - "docs/ies-integration.md"
-      - ".github/workflows/test-ies-consumer.yml"
+'on': pull_request
 
 permissions:
   contents: read
