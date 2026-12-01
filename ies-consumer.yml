@@ -15,7 +15,7 @@ integration:
   status: runtime-provider-consumed-from-pinned-ies-commit
   runtime_dependency: ies-incus-runtime
   runtime_dependency_source: https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem
-  runtime_dependency_commit: c3d021ed8e52c8919c7697f1212dc0846d50e956
+  runtime_dependency_commit: c374ba78afe382d6b64f306402a4cd817094acd3
   compatibility_facade: daemon/kim/incus/client.py
   upstream_runtime_package: ies_incus_runtime
   migration_strategy: adapter-first-with-verified-fallback
