@@ -79,3 +79,17 @@ must add capability discovery, explicit version negotiation, and contract
 tests for each supported operation before removing fallback or claiming full
 feature parity. The remote TLS policy also requires an explicit security review
 before production hardening is considered complete.
+
+
+## Current implementation status
+
+The initial Python provider is now published in the IES integration branch at
+`runtime/python`. KIM pins it by immutable commit in
+`kapsule-incus-manager/daemon/pyproject.toml`. The historical
+`kim.incus.client` import path is retained as a compatibility facade, and the
+client regression tests now target the upstream runtime implementation.
+
+This is the first runtime adoption slice. Startup capability negotiation,
+operation-by-operation error/behavior contract tests, the image-server client
+contract, platform-specific host probes, and REST/D-Bus/CLI/UI end-to-end
+parity remain open gates.
