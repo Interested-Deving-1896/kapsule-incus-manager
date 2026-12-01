@@ -93,3 +93,13 @@ This is the first runtime adoption slice. Startup capability negotiation,
 operation-by-operation error/behavior contract tests, the image-server client
 contract, platform-specific host probes, and REST/D-Bus/CLI/UI end-to-end
 parity remain open gates.
+
+
+## Startup provider negotiation
+
+KIM now validates the installed IES provider before starting daemon services.
+The check fails closed if the provider identity is unexpected, the runtime API
+major is unsupported, or any required capability is absent. Successful
+validation logs the provider package version and advertised capability set.
+This is package-level capability negotiation; live Incus server compatibility
+and per-operation error semantics remain separate tests.
