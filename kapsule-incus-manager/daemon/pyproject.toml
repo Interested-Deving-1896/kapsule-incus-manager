@@ -12,7 +12,7 @@ dependencies = [
     "fastapi>=0.111",
     "uvicorn[standard]>=0.29",
     "httpx>=0.27",
-    "ies-incus-runtime @ git+https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem.git@2d785d4bd7beafec596e4fa03e777542aae4d91f#subdirectory=runtime/python",
+    "ies-incus-runtime @ git+https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem.git@c3d021ed8e52c8919c7697f1212dc0846d50e956#subdirectory=runtime/python",
     "websockets>=12",
     "dasbus>=1.7",
     "PyGObject>=3.44",
@@ -54,3 +54,7 @@ warn_return_any = false
 disallow_untyped_defs = false
 disallow_untyped_calls = false
 disallow_any_generics = false
+
+
+[tool.hatch.metadata]
+allow-direct-references = true
