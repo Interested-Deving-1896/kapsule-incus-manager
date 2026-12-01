@@ -3,8 +3,8 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import kim.incus.client as _mod
-from kim.incus.client import IncusClient
+import ies_incus_runtime.client as _mod
+from ies_incus_runtime.client import IncusClient
 
 
 def make_client() -> IncusClient:
