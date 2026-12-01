@@ -53,3 +53,10 @@ def test_rejects_missing_required_capabilities(monkeypatch: pytest.MonkeyPatch) 
     )
     with pytest.raises(provider.ProviderCompatibilityError, match="missing required"):
         provider.validate_ies_provider()
+
+
+def test_installed_ies_runtime_metadata_satisfies_kim_contract() -> None:
+    metadata = provider.validate_ies_provider()
+    assert metadata["provider_id"] == "ies-incus-runtime"
+    assert metadata["package_version"] == "0.1.3"
+    assert metadata["runtime_api_major"] == 1
