@@ -1,6 +1,6 @@
 name: Test IES runtime consumer integration
 
-on:
+'on':
   pull_request:
     paths:
       - "kapsule-incus-manager/daemon/**"
