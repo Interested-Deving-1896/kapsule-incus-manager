@@ -1,0 +1,42 @@
+name: Test IES runtime consumer integration
+
+on:
+  pull_request:
+    paths:
+      - "kapsule-incus-manager/daemon/**"
+      - "ies-consumer.yml"
+      - "docs/ies-integration.md"
+      - ".github/workflows/test-ies-consumer.yml"
+  push:
+    branches: [main]
+    paths:
+      - "kapsule-incus-manager/daemon/**"
+      - "ies-consumer.yml"
+      - "docs/ies-integration.md"
+      - ".github/workflows/test-ies-consumer.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ies-consumer-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out KIM
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Install test tooling
+        run: python3 -m pip install --upgrade pip pytest pytest-asyncio hatchling
+      - name: Install the pinned IES runtime
+        run: >-
+          python3 -m pip install
+          "ies-incus-runtime @ git+https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem.git@2d785d4bd7beafec596e4fa03e777542aae4d91f#subdirectory=runtime/python"
+      - name: Install KIM daemon package without duplicating runtime dependencies
+        run: python3 -m pip install --no-deps -e kapsule-incus-manager/daemon
+      - name: Run client compatibility tests
+        working-directory: kapsule-incus-manager/daemon
+        run: python3 -m pytest tests/test_incus_client.py -q
