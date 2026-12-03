@@ -1,0 +1,39 @@
+schema_version: 1
+consumer:
+  id: kapsule-incus-manager
+  repository: Interested-Deving-1896/kapsule-incus-manager
+  role: user-facing-incus-management-application
+
+upstream:
+  id: incus-engine-subsystem
+  repository: Interested-Deving-1896/Incus-Engine-Subsystem
+  relationship: downstream-consumer
+  contract_path: contracts/consumers/kapsule-incus-manager/v1/capabilities.yml
+  contract_version: 1
+
+integration:
+  status: runtime-provider-consumed-from-pinned-ies-commit
+  runtime_dependency: ies-incus-runtime
+  runtime_dependency_source: https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem
+  runtime_dependency_commit: 80438b6f34f180c2a83a57c2bebca50a117cc948
+  runtime_api_major: 1
+  provider_compatibility_check: daemon-startup-fail-closed
+  compatibility_facade: daemon/kim/incus/client.py
+  upstream_runtime_package: ies_incus_runtime
+  migration_strategy: compatibility-facade-over-pinned-ies-runtime
+  forbid_circular_dependency: true
+  forbid_implicit_source_vendoring: true
+
+required_runtime_capabilities:
+  - incus_connection
+  - instance_lifecycle
+  - instance_exec_and_files
+  - images
+  - networks_storage_profiles_projects
+  - events_and_operations
+  - host_capabilities
+
+compatibility:
+  reject_unsupported_contract_major: true
+  require_explicit_capability_discovery: true
+  preserve_existing_behavior_until_parity_verified: true
