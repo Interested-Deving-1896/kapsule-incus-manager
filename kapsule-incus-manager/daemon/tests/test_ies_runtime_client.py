@@ -4,7 +4,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -47,6 +46,8 @@ def metadata() -> dict:
 
 
 async def serve(path, resource, options):
+    provider_metadata = options.get("provider_metadata", metadata())
+
     async def handler(reader, writer):
         try:
             header = await reader.readuntil(b"\r\n\r\n")
@@ -59,7 +60,6 @@ async def serve(path, resource, options):
                     headers[key.lower()] = value.strip()
             length = int(headers.get("content-length", "0"))
             body = await reader.readexactly(length) if length else b""
-            now = datetime.now(timezone.utc)
             if route == "/.well-known/ies-runtime":
                 response = {
                     "contract_version": "1.0.0",
@@ -96,12 +96,12 @@ async def serve(path, resource, options):
                     "request_id": request["request_id"],
                     "operation_id": "instances.inspect",
                     "state": "succeeded",
-                    "result": safe_projection(resource.metadata),
+                    "result": safe_projection(provider_metadata),
                     "evidence": {
                         "provider_id": "incus-local",
                         "request_id": request["request_id"],
                         "operation_id": "instances.inspect",
-                        "result_digest": canonical_digest(resource.metadata),
+                        "result_digest": canonical_digest(provider_metadata),
                         "verification": {"method": "incus-api-readback"},
                     },
                 }
