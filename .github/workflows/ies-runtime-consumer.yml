@@ -34,7 +34,29 @@ jobs:
           cache: pip
           cache-dependency-path: kapsule-incus-manager/daemon/pyproject.toml
       - name: Install isolated test and static-analysis tools
-        run: pip install pytest pytest-asyncio ruff mypy
+        run: pip install pytest pytest-asyncio ruff mypy PyYAML
+      - name: Validate affected workflow YAML
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          for name in (
+              ".github/workflows/validate-config.yml",
+              ".github/workflows/gl-storage-scan.yml",
+              ".github/workflows/ies-runtime-consumer.yml",
+          ):
+              yaml.safe_load(Path(name).read_text(encoding="utf-8"))
+              print(f"YAML syntax OK: {name}")
+          PY
+          npm install --global gavi --quiet
+          for workflow in \
+            .github/workflows/validate-config.yml \
+            .github/workflows/gl-storage-scan.yml \
+            .github/workflows/ies-runtime-consumer.yml; do
+            gavi workflow "$workflow"
+          done
+
       - name: Lint IES adapter and tests
         run: ruff check kim/incus/ies_client.py tests/test_ies_runtime_client.py
       - name: Type-check IES adapter
