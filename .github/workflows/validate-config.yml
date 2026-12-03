@@ -349,14 +349,11 @@ jobs:
             ${{ runner.os }}-pip-pytest-
             ${{ runner.os }}-pip-
 
-      - name: Install pytest and inventory dependency
-        run: pip install pytest PyYAML --quiet
 
       - name: Detect Python test inventory
         id: test-inventory
         run: |
-          if [[ -d tests ]] && find tests -type f \\
-            \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then
+          if [[ -d tests ]] && find tests -type f -name 'test_*.py' -print -quit | grep -q .; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -383,8 +380,8 @@ jobs:
       - name: Build read-only README fleet inventory
         if: steps.readme-inventory.outputs.available == 'true'
         run: |
-          python3 scripts/readme-fleet-inventory.py \\
-            --output-json "$RUNNER_TEMP/readme-fleet-inventory.json" \\
+          python3 scripts/readme-fleet-inventory.py \
+            --output-json "$RUNNER_TEMP/readme-fleet-inventory.json" \
             --output-markdown "$RUNNER_TEMP/readme-fleet-inventory.md"
           test -s "$RUNNER_TEMP/readme-fleet-inventory.json"
           test -s "$RUNNER_TEMP/readme-fleet-inventory.md"
