@@ -1,0 +1,43 @@
+name: IES Runtime Consumer
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "kapsule-incus-manager/daemon/kim/incus/ies_client.py"
+      - "kapsule-incus-manager/daemon/tests/test_ies_runtime_client.py"
+      - "kapsule-incus-manager/docs/ies-runtime-consumer.md"
+      - ".github/workflows/ies-runtime-consumer.yml"
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "kapsule-incus-manager/daemon/kim/incus/ies_client.py"
+      - "kapsule-incus-manager/daemon/tests/test_ies_runtime_client.py"
+      - "kapsule-incus-manager/docs/ies-runtime-consumer.md"
+      - ".github/workflows/ies-runtime-consumer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  consumer-contract:
+    name: KIM IES consumer contract
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: kapsule-incus-manager/daemon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: kapsule-incus-manager/daemon/pyproject.toml
+      - name: Install daemon development dependencies
+        run: pip install -e ".[dev]"
+      - name: Lint IES adapter and tests
+        run: ruff check kim/incus/ies_client.py tests/test_ies_runtime_client.py
+      - name: Type-check IES adapter
+        run: mypy kim/incus/ies_client.py
+      - name: Test IES consumer conformance
+        run: pytest --tb=short -q --asyncio-mode=auto tests/test_ies_runtime_client.py
