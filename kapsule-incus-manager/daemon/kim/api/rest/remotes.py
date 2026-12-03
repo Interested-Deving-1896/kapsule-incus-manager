@@ -60,6 +60,7 @@ async def add_remote(req: Request, body: dict[str, Any]) -> Any:
         url=body["url"],
         tls_cert=body.get("tls_cert"),
         tls_key=body.get("tls_key"),
+        tls_ca=body.get("tls_ca"),
     )
     return body
 
