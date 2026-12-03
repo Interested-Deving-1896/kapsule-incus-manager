@@ -15,7 +15,6 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-
 CONTRACT_VERSION = "1.0.0"
 PROVIDER_ID = "incus-local"
 INSPECT_OPERATION = "instances.inspect"
