@@ -434,7 +434,7 @@ jobs:
         id: yaml-inventory
         run: |
           if [[ -f .yamllint.yml && -d config ]] && \
-            find config -type f | grep -E '\\.ya?ml
+            find config -type f | grep -E '\.ya?ml$' -q; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -444,7 +444,7 @@ jobs:
       - name: Lint config YAML files
         if: steps.yaml-inventory.outputs.available == 'true'
         run: |
-          mapfile -t yaml_files < <(find config -type f | grep -E '\\.ya?ml
+          mapfile -t yaml_files < <(find config -type f | grep -E '\.ya?ml$' | sort)
           yamllint -c .yamllint.yml "${yaml_files[@]}"
 
       - name: Write summary
