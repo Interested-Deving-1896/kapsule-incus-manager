@@ -64,6 +64,19 @@ def _validate_window(
         raise IESClientError(f"IES {field} evidence exceeds its permitted lifetime")
 
 
+def _validate_observation(value: Any, field: str, now: datetime, max_age: timedelta) -> None:
+    if not isinstance(value, str):
+        raise IESClientError(f"IES {field} evidence timestamp is missing")
+    try:
+        observed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise IESClientError(f"IES {field} evidence timestamp is malformed") from exc
+    if observed.tzinfo is None or observed > now + timedelta(seconds=30):
+        raise IESClientError(f"IES {field} evidence timestamp is invalid")
+    if now - observed > max_age:
+        raise IESClientError(f"IES {field} evidence is stale")
+
+
 class IESRuntimeClient:
     """Async Unix-socket client; instantiate only after an explicit opt-in.
 
@@ -250,13 +263,26 @@ class IESRuntimeClient:
         result = response.get("result")
         if not isinstance(evidence, dict) or not isinstance(result, dict):
             raise IESClientError("IES success response is missing result or evidence")
+        verification = evidence.get("verification")
+        resource = evidence.get("resource")
         if (
             evidence.get("provider_id") != self.expected_provider_id
             or evidence.get("request_id") != request_id
             or evidence.get("operation_id") != INSPECT_OPERATION
-            or evidence.get("verification", {}).get("method") != "incus-api-readback"
+            or not isinstance(verification, dict)
+            or verification.get("method") != "incus-api-readback"
+            or not isinstance(resource, dict)
+            or resource.get("kind") != "instance"
+            or resource.get("reference") != f"{project}/{name}"
         ):
             raise IESClientError("IES verification evidence is incomplete or mismatched")
+        evidence_now = datetime.now(timezone.utc)
+        _validate_observation(
+            evidence.get("observed_at"), "observed_at", evidence_now, timedelta(minutes=2)
+        )
+        _validate_observation(
+            verification.get("verified_at"), "verified_at", evidence_now, timedelta(minutes=2)
+        )
         digest = evidence.get("result_digest")
         if not isinstance(digest, str) or not DIGEST_RE.fullmatch(digest):
             raise IESClientError("IES result digest is malformed")
