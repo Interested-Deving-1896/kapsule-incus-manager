@@ -350,7 +350,8 @@ class _KIMInterface:
         cfg_path.write_text(json.dumps(stored, indent=2))
         self._incus.add_remote(name, url=body["url"],
                                tls_cert=body.get("tls_cert"),
-                               tls_key=body.get("tls_key"))
+                               tls_key=body.get("tls_key"),
+                               tls_ca=body.get("tls_ca"))
 
     def GetRemote(self, name: str) -> str:
         import pathlib
