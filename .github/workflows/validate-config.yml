@@ -99,7 +99,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      managed: ${{ steps.fsa.outputs.managed }}
+      run_fsa_validators: ${{ steps.fsa.outputs.run_fsa_validators }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
@@ -112,25 +112,23 @@ jobs:
             scripts/includes/fsa-mode.sh
             scripts/write-summary.sh
           sparse-checkout-cone-mode: false
-      - name: Check FSA mode
+      - name: Detect canonical FSA control plane
         id: fsa
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
-          FSA_MANAGED: ${{ vars.FSA_MANAGED }}
-          REPO_OWNER: ${{ github.repository_owner }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          source scripts/includes/fsa-mode.sh
-          if fsa_is_managed; then
-            echo "managed=true" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REPOSITORY" == "Interested-Deving-1896/fork-sync-all" ]]; then
+            echo "run_fsa_validators=true" >> "$GITHUB_OUTPUT"
+            echo "Canonical FSA control plane — FSA-owned validators enabled."
           else
-            echo "managed=false" >> "$GITHUB_OUTPUT"
-            echo "Autonomous mode — fork-sync-all-specific validators will be skipped."
+            echo "run_fsa_validators=false" >> "$GITHUB_OUTPUT"
+            echo "Consumer repository — FSA-owned validators run centrally and are skipped here."
           fi
 
   validate-gitlab-subgroups:
     name: Validate gitlab-subgroups.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -156,7 +154,7 @@ jobs:
   validate-live-chain-manifest:
     name: Validate live-chain admission manifest
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -180,7 +178,7 @@ jobs:
   validate-workflow-guards:
     name: Validate workflow guards and GitLab CI refs
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -213,7 +211,7 @@ jobs:
   validate-registered-imports:
     name: Validate registered-imports.json
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -237,7 +235,7 @@ jobs:
   validate-cost-profiles:
     name: Validate workflow-cost-profiles.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -261,7 +259,7 @@ jobs:
   validate-agent-budget:
     name: Validate agent-budget.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -285,7 +283,7 @@ jobs:
   validate-priority-tiers:
     name: Validate workflow-priority-tiers.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -309,7 +307,7 @@ jobs:
   validate-template-config:
     name: Validate template-manifest.yml and template-consumers.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -354,18 +352,45 @@ jobs:
       - name: Install pytest and inventory dependency
         run: pip install pytest PyYAML --quiet
 
+      - name: Detect Python test inventory
+        id: test-inventory
+        run: |
+          if [[ -d tests ]] && find tests -type f \\
+            \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No repository-root Python test inventory; component CI owns nested tests."
+          fi
+
+      - name: Install pytest and inventory dependency
+        if: steps.test-inventory.outputs.available == 'true'
+        run: pip install pytest PyYAML --quiet
+
       - name: Run tests
+        if: steps.test-inventory.outputs.available == 'true'
         run: python3 -m pytest tests/ -v --tb=short
 
-      - name: Build read-only README fleet inventory
+      - name: Detect README fleet inventory
+        id: readme-inventory
         run: |
-          python3 scripts/readme-fleet-inventory.py \
-            --output-json "$RUNNER_TEMP/readme-fleet-inventory.json" \
+          if [[ -f scripts/readme-fleet-inventory.py ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build read-only README fleet inventory
+        if: steps.readme-inventory.outputs.available == 'true'
+        run: |
+          python3 scripts/readme-fleet-inventory.py \\
+            --output-json "$RUNNER_TEMP/readme-fleet-inventory.json" \\
             --output-markdown "$RUNNER_TEMP/readme-fleet-inventory.md"
           test -s "$RUNNER_TEMP/readme-fleet-inventory.json"
           test -s "$RUNNER_TEMP/readme-fleet-inventory.md"
 
       - name: Upload README fleet inventory
+        if: steps.readme-inventory.outputs.available == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
         with:
           name: readme-fleet-inventory
@@ -405,17 +430,22 @@ jobs:
       - name: Install yamllint
         run: pip install yamllint --quiet
 
-      - name: Lint config YAML files
-        # yamllint is the Python reference linter (same rules as yamllint-ts in yaml-tooling_deving).
-        # Rules are defined in .yamllint.yml at the repo root.
+      - name: Detect YAML config inventory
+        id: yaml-inventory
         run: |
-          yamllint -c .yamllint.yml \
-            config/gitlab-subgroups.yml \
-            config/workflow-cost-profiles.yml \
-            config/workflow-priority-tiers.yml \
-            config/workflow-sync.yml \
-            config/template-manifest.yml \
-            config/template-consumers.yml
+          if [[ -f .yamllint.yml ]] && [[ -d config ]] && \\
+            find config -type f \\( -name '*.yml' -o -name '*.yaml' \\) -print -quit | grep -q .; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No root yamllint configuration and config inventory; component validation owns nested YAML."
+          fi
+
+      - name: Lint config YAML files
+        if: steps.yaml-inventory.outputs.available == 'true'
+        run: |
+          mapfile -t yaml_files < <(find config -type f \\( -name '*.yml' -o -name '*.yaml' \\) | sort)
+          yamllint -c .yamllint.yml "${yaml_files[@]}"
 
       - name: Write summary
         if: always()
