@@ -12,7 +12,7 @@ import json
 import re
 import socket
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 
@@ -177,12 +177,21 @@ class IESRuntimeClient:
                 raise IESClientError("IES response must be a JSON object")
             if status < 200 or status >= 300:
                 error = result.get("error", {})
-                code = error.get("code", "IES_REQUEST_FAILED") if isinstance(error, dict) else "IES_REQUEST_FAILED"
+                code = (
+                    error.get("code", "IES_REQUEST_FAILED")
+                    if isinstance(error, dict)
+                    else "IES_REQUEST_FAILED"
+                )
                 raise IESClientError(f"IES request failed: {code}")
             return result
         except IESClientError:
             raise
-        except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError, asyncio.LimitOverrunError) as exc:
+        except (
+            OSError,
+            asyncio.TimeoutError,
+            asyncio.IncompleteReadError,
+            asyncio.LimitOverrunError,
+        ) as exc:
             raise IESClientError("IES local transport is unavailable or incomplete") from exc
         finally:
             if writer is not None:
@@ -193,7 +202,7 @@ class IESRuntimeClient:
                     pass
 
     async def _discover(self) -> None:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         descriptor = await self._request("GET", "/.well-known/ies-runtime")
         if descriptor.get("contract_version") != CONTRACT_VERSION:
             raise IESClientError("IES contract version is not exactly 1.0.0")
@@ -213,14 +222,26 @@ class IESRuntimeClient:
             or transport.get("peer_credentials_required") is not True
         ):
             raise IESClientError("IES transport does not match the trusted local socket")
-        _validate_window(descriptor.get("issued_at"), descriptor.get("expires_at"), "descriptor", now, timedelta(minutes=5))
+        _validate_window(
+            descriptor.get("issued_at"),
+            descriptor.get("expires_at"),
+            "descriptor",
+            now,
+            timedelta(minutes=5),
+        )
 
         capabilities = await self._request("GET", "/v1/capabilities")
         if capabilities.get("contract_version") != CONTRACT_VERSION:
             raise IESClientError("IES capability contract version is not exactly 1.0.0")
         if capabilities.get("provider_id") != self.expected_provider_id:
             raise IESClientError("IES capability provider identity mismatch")
-        _validate_window(capabilities.get("issued_at"), capabilities.get("expires_at"), "capability", now, timedelta(minutes=2))
+        _validate_window(
+            capabilities.get("issued_at"),
+            capabilities.get("expires_at"),
+            "capability",
+            now,
+            timedelta(minutes=2),
+        )
         entries = capabilities.get("capabilities")
         if not isinstance(entries, list):
             raise IESClientError("IES capabilities inventory is malformed")
@@ -258,7 +279,9 @@ class IESRuntimeClient:
             or response.get("operation_id") != INSPECT_OPERATION
             or response.get("state") != "succeeded"
         ):
-            raise IESClientError("IES operation response does not conform to the requested operation")
+            raise IESClientError(
+                "IES operation response does not conform to the requested operation"
+            )
         evidence = response.get("evidence")
         result = response.get("result")
         if not isinstance(evidence, dict) or not isinstance(result, dict):
