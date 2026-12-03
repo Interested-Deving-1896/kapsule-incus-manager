@@ -571,7 +571,9 @@ jobs:
           failed=0
           for f in .github/workflows/*.yml .github/workflows/*.yaml; do
             [ -f "$f" ] || continue
+            echo "Validating workflow schema: $f"
             if ! gavi workflow "$f" 2>&1; then
+              echo "Invalid workflow schema: $f"
               echo "::error file=$f::gavi validation failed"
               failed=1
             fi
