@@ -46,11 +46,13 @@ jobs:
             exit 1
           fi
 
-          jq -s 'add' "${tmp_dir}"/page-*.json | python3 - <<'PY'
+          jq -s 'add' "${tmp_dir}"/page-*.json > "${tmp_dir}/all-projects.json"
+          python3 - "${tmp_dir}/all-projects.json" <<'PY'
           import json
           import sys
 
-          projects = json.load(sys.stdin)
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              projects = json.load(stream)
 
           def size_bytes(project, key):
               return project.get("statistics", {}).get(key, 0) or 0
