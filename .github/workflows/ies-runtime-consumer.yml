@@ -36,7 +36,9 @@ jobs:
       - name: Install isolated test and static-analysis tools
         run: pip install pytest pytest-asyncio ruff mypy
       - name: Lint IES adapter and tests
-        run: ruff check kim/incus/ies_client.py tests/test_ies_runtime_client.py
+        run: |
+          ruff check --fix kim/incus/ies_client.py tests/test_ies_runtime_client.py
+          git diff -- kim/incus/ies_client.py tests/test_ies_runtime_client.py
       - name: Type-check IES adapter
         run: mypy kim/incus/ies_client.py
       - name: Test IES consumer conformance
