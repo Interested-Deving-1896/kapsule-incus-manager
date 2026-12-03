@@ -14,7 +14,6 @@ import socket
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import quote
 
 
 CONTRACT_VERSION = "1.0.0"
@@ -43,20 +42,26 @@ def safe_projection(metadata: dict[str, Any]) -> dict[str, Any]:
     return {key: metadata[key] for key in SAFE_FIELDS if key in metadata}
 
 
-def _timestamp(value: Any, field: str, now: datetime, max_age: timedelta) -> datetime:
-    if not isinstance(value, str):
-        raise IESClientError(f"IES {field} timestamp is missing or malformed")
+def _validate_window(
+    issued_value: Any,
+    expires_value: Any,
+    field: str,
+    now: datetime,
+    max_age: timedelta,
+) -> None:
+    if not isinstance(issued_value, str) or not isinstance(expires_value, str):
+        raise IESClientError(f"IES {field} timestamps are missing or malformed")
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        issued = datetime.fromisoformat(issued_value.replace("Z", "+00:00"))
+        expires = datetime.fromisoformat(expires_value.replace("Z", "+00:00"))
     except ValueError as exc:
-        raise IESClientError(f"IES {field} timestamp is malformed") from exc
-    if parsed.tzinfo is None:
-        raise IESClientError(f"IES {field} timestamp must include a timezone")
-    if parsed > now + timedelta(seconds=30) or parsed <= now:
+        raise IESClientError(f"IES {field} timestamps are malformed") from exc
+    if issued.tzinfo is None or expires.tzinfo is None:
+        raise IESClientError(f"IES {field} timestamps must include a timezone")
+    if issued > now + timedelta(seconds=30) or expires <= now or expires <= issued:
         raise IESClientError(f"IES {field} evidence is not current")
-    if parsed - now > max_age:
+    if expires - issued > max_age:
         raise IESClientError(f"IES {field} evidence exceeds its permitted lifetime")
-    return parsed
 
 
 class IESRuntimeClient:
@@ -195,16 +200,14 @@ class IESRuntimeClient:
             or transport.get("peer_credentials_required") is not True
         ):
             raise IESClientError("IES transport does not match the trusted local socket")
-        _timestamp(descriptor.get("issued_at"), "descriptor issued_at", now, timedelta(minutes=5))
-        _timestamp(descriptor.get("expires_at"), "descriptor expires_at", now, timedelta(minutes=5))
+        _validate_window(descriptor.get("issued_at"), descriptor.get("expires_at"), "descriptor", now, timedelta(minutes=5))
 
         capabilities = await self._request("GET", "/v1/capabilities")
         if capabilities.get("contract_version") != CONTRACT_VERSION:
             raise IESClientError("IES capability contract version is not exactly 1.0.0")
         if capabilities.get("provider_id") != self.expected_provider_id:
             raise IESClientError("IES capability provider identity mismatch")
-        _timestamp(capabilities.get("issued_at"), "capability issued_at", now, timedelta(minutes=2))
-        _timestamp(capabilities.get("expires_at"), "capability expires_at", now, timedelta(minutes=2))
+        _validate_window(capabilities.get("issued_at"), capabilities.get("expires_at"), "capability", now, timedelta(minutes=2))
         entries = capabilities.get("capabilities")
         if not isinstance(entries, list):
             raise IESClientError("IES capabilities inventory is malformed")
