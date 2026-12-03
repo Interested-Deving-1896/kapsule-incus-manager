@@ -100,6 +100,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       managed: ${{ steps.fsa.outputs.managed }}
+      fsa_layout: ${{ steps.layout.outputs.fsa_layout }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
@@ -126,11 +127,20 @@ jobs:
             echo "managed=false" >> "$GITHUB_OUTPUT"
             echo "Autonomous mode — fork-sync-all-specific validators will be skipped."
           fi
+      - name: Detect FSA control-plane layout
+        id: layout
+        run: |
+          if [[ -f config/gitlab-subgroups.yml && -f scripts/validate-gitlab-subgroups.py && -d tests && -f .yamllint.yml ]]; then
+            echo "fsa_layout=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fsa_layout=false" >> "$GITHUB_OUTPUT"
+            echo "FSA-managed consumer without the FSA control-plane layout; root FSA-only validators will be skipped."
+          fi
 
   validate-gitlab-subgroups:
     name: Validate gitlab-subgroups.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.managed == 'true' && needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -332,6 +342,8 @@ jobs:
 
   pytest:
     name: Validator unit tests
+    needs: fsa-check
+    if: needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -383,6 +395,8 @@ jobs:
 
   lint-yaml:
     name: Lint YAML config files
+    needs: fsa-check
+    if: needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
