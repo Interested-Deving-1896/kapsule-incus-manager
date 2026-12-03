@@ -188,7 +188,7 @@ class IESRuntimeClient:
             raise
         except (
             OSError,
-            asyncio.TimeoutError,
+            TimeoutError,
             asyncio.IncompleteReadError,
             asyncio.LimitOverrunError,
         ) as exc:
@@ -299,7 +299,7 @@ class IESRuntimeClient:
             or resource.get("reference") != f"{project}/{name}"
         ):
             raise IESClientError("IES verification evidence is incomplete or mismatched")
-        evidence_now = datetime.now(timezone.utc)
+        evidence_now = datetime.now(UTC)
         _validate_observation(
             evidence.get("observed_at"), "observed_at", evidence_now, timedelta(minutes=2)
         )
