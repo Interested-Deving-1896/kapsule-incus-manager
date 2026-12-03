@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -17,7 +17,7 @@ from kim.incus.ies_client import (
 
 
 def stamp(delta: timedelta) -> str:
-    return (datetime.now(timezone.utc) + delta).isoformat().replace("+00:00", "Z")
+    return (datetime.now(UTC) + delta).isoformat().replace("+00:00", "Z")
 
 
 class FakeReadback:
