@@ -36,6 +36,7 @@ jobs:
       - name: Install isolated test and static-analysis tools
         run: pip install pytest pytest-asyncio ruff mypy PyYAML
       - name: Validate affected workflow YAML
+        working-directory: ../../
         run: |
           python - <<'PY'
           from pathlib import Path
