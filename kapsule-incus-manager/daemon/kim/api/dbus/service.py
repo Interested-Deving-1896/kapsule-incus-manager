@@ -341,6 +341,8 @@ class _KIMInterface:
         import pathlib
         body = json.loads(config)
         name = body["name"]
+        if bool(body.get("tls_cert")) != bool(body.get("tls_key")):
+            raise ValueError("tls_cert and tls_key must be provided together")
         cfg_path = pathlib.Path.home() / ".config" / "kim" / "remotes.json"
         cfg_path.parent.mkdir(parents=True, exist_ok=True)
         stored: dict = {}
