@@ -50,6 +50,8 @@ async def add_remote(req: Request, body: dict[str, Any]) -> Any:
     name = body.get("name", "")
     if not name:
         raise HTTPException(400, "name is required")
+    if bool(body.get("tls_cert")) != bool(body.get("tls_key")):
+        raise HTTPException(400, "tls_cert and tls_key must be provided together")
     if name in remotes:
         raise HTTPException(409, f"Remote '{name}' already exists")
     remotes[name] = body
