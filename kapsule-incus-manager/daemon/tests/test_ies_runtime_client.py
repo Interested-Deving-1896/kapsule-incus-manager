@@ -101,8 +101,13 @@ async def serve(path, resource, options):
                         "provider_id": "incus-local",
                         "request_id": request["request_id"],
                         "operation_id": "instances.inspect",
+                        "observed_at": stamp(timedelta(seconds=-1)),
+                        "resource": {"kind": "instance", "reference": "default/test-guest"},
                         "result_digest": canonical_digest(provider_metadata),
-                        "verification": {"method": "incus-api-readback"},
+                        "verification": {
+                            "method": "incus-api-readback",
+                            "verified_at": stamp(timedelta(seconds=-1)),
+                        },
                     },
                 }
             else:
