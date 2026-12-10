@@ -10,6 +10,7 @@ set(CMAKE_AUTORCC ON)
 option(BUILD_LIB     "Build libkim-qt D-Bus client library" ON)
 option(BUILD_APP     "Build the QML desktop application"    ON)
 option(BUILD_TESTS   "Build unit tests"                     OFF)
+option(BUILD_KCM     "Build the optional KDE System Settings module" OFF)
 
 find_package(Qt6 REQUIRED COMPONENTS
     Core
@@ -42,6 +43,14 @@ endif()
 
 if(BUILD_APP)
     add_subdirectory(app)
+endif()
+
+if(BUILD_KCM)
+    if(NOT ECM_FOUND)
+        message(FATAL_ERROR "BUILD_KCM requires KDE Frameworks 6 and ECM")
+    endif()
+    find_package(KF6 REQUIRED COMPONENTS KCMUtils Kirigami)
+    add_subdirectory(kcm)
 endif()
 
 if(BUILD_TESTS)
