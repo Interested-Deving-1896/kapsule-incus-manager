@@ -19,7 +19,7 @@ This project provides a unified management solution for Incus containers and vir
 ## Architecture
 
 <!-- AI:start:architecture -->
-_Architecture documentation pending._
+KIM provides a Qt6/QML desktop application, web interface and CLI for Incus management. The proposed BDFS/UltraSwitch migration experience is specified in [docs/bdfs-ultraswitch-migration.md](docs/bdfs-ultraswitch-migration.md); it is staged architecture only until the versioned BDFS/IES APIs and tested import adapters are available.
 <!-- AI:end:architecture -->
 
 ## Install
