@@ -9,6 +9,7 @@
 #include <QDBusPendingReply>
 #include <QDBusReply>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QJsonParseError>
 #include <QLoggingCategory>
 #include <QVariantList>
