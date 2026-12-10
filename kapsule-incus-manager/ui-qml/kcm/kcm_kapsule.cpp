@@ -22,7 +22,9 @@ class KimKcmClient final : public QObject
     Q_OBJECT
     Q_PROPERTY(bool connected READ connected NOTIFY connectedChanged)
     Q_PROPERTY(QVariantList instances READ instances NOTIFY instancesChanged)
+    Q_PROPERTY(QVariantList waydroidInstances READ waydroidInstances NOTIFY waydroidInstancesChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
+    Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
 
 public:
     explicit KimKcmClient(QObject *parent = nullptr)
@@ -53,7 +55,9 @@ public:
     }
 
     QVariantList instances() const { return m_instances; }
+    QVariantList waydroidInstances() const { return m_waydroidInstances; }
     QString errorMessage() const { return m_errorMessage; }
+    QString statusMessage() const { return m_statusMessage; }
 
     Q_INVOKABLE void refresh()
     {
@@ -94,6 +98,87 @@ public:
                 });
     }
 
+    Q_INVOKABLE void refreshWaydroid()
+    {
+        if (!connected()) {
+            setError(QStringLiteral("Kapsule Incus Manager is not available."));
+            return;
+        }
+        auto *watcher = new QDBusPendingCallWatcher(
+            m_iface->asyncCall(QStringLiteral("ListWaydroidFleet"),
+                               QString(), QString()), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this,
+                [this](QDBusPendingCallWatcher *finished) {
+                    QDBusPendingReply<QString> reply = *finished;
+                    finished->deleteLater();
+                    if (reply.isError()) {
+                        setError(reply.error().message());
+                        return;
+                    }
+                    QJsonParseError parseError;
+                    const auto document = QJsonDocument::fromJson(
+                        reply.value().toUtf8(), &parseError);
+                    if (parseError.error != QJsonParseError::NoError || !document.isArray()) {
+                        setError(QStringLiteral("KIM returned an invalid Waydroid fleet list."));
+                        return;
+                    }
+                    m_waydroidInstances.clear();
+                    for (const auto &value : document.array()) {
+                        if (value.isObject()) {
+                            m_waydroidInstances.append(value.toObject().toVariantMap());
+                        }
+                    }
+                    setError(QString());
+                    emit waydroidInstancesChanged();
+                });
+    }
+
+    Q_INVOKABLE void createWaydroidContainer(const QString &name,
+                                              const QString &imageType,
+                                              const QString &architecture,
+                                              bool gpu)
+    {
+        if (name.trimmed().isEmpty()) {
+            setError(QStringLiteral("Enter a name for the Android container."));
+            return;
+        }
+        if ((imageType != QLatin1String("VANILLA") && imageType != QLatin1String("GAPPS"))
+            || (architecture != QLatin1String("x86_64")
+                && architecture != QLatin1String("arm64"))) {
+            setError(QStringLiteral("Unsupported Waydroid image type or architecture."));
+            return;
+        }
+        if (!connected()) {
+            setError(QStringLiteral("Kapsule Incus Manager is not available."));
+            return;
+        }
+
+        const QJsonObject config{
+            {QStringLiteral("name"), name.trimmed()},
+            {QStringLiteral("image_type"), imageType},
+            {QStringLiteral("arch"), architecture},
+            {QStringLiteral("gpu"), gpu}
+        };
+        const QString payload = QString::fromUtf8(
+            QJsonDocument(config).toJson(QJsonDocument::Compact));
+        auto *watcher = new QDBusPendingCallWatcher(
+            m_iface->asyncCall(QStringLiteral("CreateWaydroidContainer"), payload), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this,
+                [this](QDBusPendingCallWatcher *finished) {
+                    QDBusPendingReply<QString> reply = *finished;
+                    finished->deleteLater();
+                    if (reply.isError()) {
+                        setError(reply.error().message());
+                        return;
+                    }
+                    setError(QString());
+                    m_statusMessage = QStringLiteral("Waydroid provisioning request accepted by KIM.");
+                    emit statusMessageChanged();
+                    refresh();
+                    refreshWaydroid();
+                });
+    }
+
     Q_INVOKABLE void changeState(const QString &name, const QString &project,
                                  const QString &action)
     {
@@ -128,7 +213,9 @@ public:
 signals:
     void connectedChanged();
     void instancesChanged();
+    void waydroidInstancesChanged();
     void errorMessageChanged();
+    void statusMessageChanged();
 
 private Q_SLOTS:
     void onOperationCompleted(const QString &, const QString &, const QString &)
@@ -148,7 +235,9 @@ private:
 
     QDBusInterface *m_iface = nullptr;
     QVariantList m_instances;
+    QVariantList m_waydroidInstances;
     QString m_errorMessage;
+    QString m_statusMessage;
 };
 
 static const int s_kimKcmClientRegistration =
