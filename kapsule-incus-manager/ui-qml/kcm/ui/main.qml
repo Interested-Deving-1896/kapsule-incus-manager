@@ -11,7 +11,10 @@ SimpleKCM {
 
     KimKcmClient {
         id: kim
-        Component.onCompleted: refresh()
+        Component.onCompleted: {
+            refresh()
+            refreshWaydroid()
+        }
     }
 
     Kirigami.FormLayout {
@@ -25,13 +28,24 @@ SimpleKCM {
             Kirigami.FormData.label: i18n("Instances")
             text: i18n("Refresh")
             icon.name: "view-refresh"
-            onClicked: kim.refresh()
+            onClicked: {
+                kim.refresh()
+                kim.refreshWaydroid()
+            }
         }
 
         Controls.Label {
             visible: kim.errorMessage.length > 0
             text: kim.errorMessage
             color: Kirigami.Theme.negativeTextColor
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+
+        Controls.Label {
+            visible: kim.statusMessage.length > 0
+            text: kim.statusMessage
+            color: Kirigami.Theme.positiveTextColor
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
@@ -76,16 +90,85 @@ SimpleKCM {
         }
 
         Kirigami.Separator {
-            Kirigami.FormData.label: i18n("Android containers")
+            Kirigami.FormData.label: i18n("Android containers (Waydroid)")
             Layout.fillWidth: true
         }
 
         Controls.Label {
-            text: i18n("Waydroid is managed by KIM's Android-container provisioning backend. "
-                       + "The current KIM D-Bus contract does not yet expose the Waydroid "
-                       + "provisioning and lifecycle operations to this settings module.")
+            text: i18n("Provision a Waydroid Android container through KIM.")
             wrapMode: Text.Wrap
             Layout.fillWidth: true
+        }
+
+        Controls.TextField {
+            id: androidName
+            Kirigami.FormData.label: i18n("Container name")
+            placeholderText: i18n("e.g. android")
+            Layout.fillWidth: true
+        }
+
+        Controls.ComboBox {
+            id: imageType
+            Kirigami.FormData.label: i18n("Android image")
+            model: [
+                { text: i18n("Vanilla"), value: "VANILLA" },
+                { text: i18n("Google Apps"), value: "GAPPS" }
+            ]
+            textRole: "text"
+            valueRole: "value"
+        }
+
+        Controls.ComboBox {
+            id: architecture
+            Kirigami.FormData.label: i18n("Architecture")
+            model: ["x86_64", "arm64"]
+        }
+
+        Controls.CheckBox {
+            id: gpu
+            Kirigami.FormData.label: i18n("Graphics")
+            text: i18n("Enable GPU passthrough")
+        }
+
+        Controls.Button {
+            Kirigami.FormData.label: i18n("Create Android container")
+            text: i18n("Provision Waydroid")
+            enabled: kim.connected && androidName.text.trim().length > 0
+            onClicked: kim.createWaydroidContainer(
+                androidName.text, imageType.currentValue, architecture.currentText, gpu.checked)
+        }
+
+        Controls.Label {
+            visible: kim.waydroidInstances.length === 0 && kim.connected
+            text: i18n("No Waydroid containers were found.")
+            opacity: 0.7
+        }
+
+        Repeater {
+            model: kim.waydroidInstances
+            delegate: Kirigami.AbstractCard {
+                Layout.fillWidth: true
+                contentItem: RowLayout {
+                    Controls.Label {
+                        Layout.fillWidth: true
+                        text: (modelData.name || i18n("Unnamed Android container"))
+                              + " — " + (modelData.status || i18n("Unknown status"))
+                        elide: Text.ElideRight
+                    }
+                    Controls.Button {
+                        text: i18n("Start")
+                        enabled: kim.connected && modelData.status !== "Running"
+                        onClicked: kim.changeState(modelData.name || "",
+                                                   modelData.project || "", "start")
+                    }
+                    Controls.Button {
+                        text: i18n("Stop")
+                        enabled: kim.connected && modelData.status === "Running"
+                        onClicked: kim.changeState(modelData.name || "",
+                                                   modelData.project || "", "stop")
+                    }
+                }
+            }
         }
     }
 }
