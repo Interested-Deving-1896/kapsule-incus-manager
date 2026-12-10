@@ -16,6 +16,7 @@ from ...events import EventBus
 from ...incus.client import IncusClient
 from ...profiles.library import list_presets
 from ...provisioning.compose import convert_compose, deploy_compose
+from ...provisioning import waydroid as waydroid_provisioning
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +109,18 @@ class _KIMInterface:
     def ListInstances(self, project: str, remote: str, type_: str) -> str:
         result = self._run(self._incus.list_instances(
             project=project, remote=remote, type_filter=type_
+        ))
+        return json.dumps(result)
+
+    def ListWaydroidFleet(self, project: str, status: str) -> str:
+        result = self._run(waydroid_provisioning.fleet_list(
+            self._incus, project=project, status_filter=status
+        ))
+        return json.dumps(result)
+
+    def CreateWaydroidContainer(self, config: str) -> str:
+        result = self._run(waydroid_provisioning.create_waydroid_container(
+            self._incus, json.loads(config)
         ))
         return json.dumps(result)
 
