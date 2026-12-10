@@ -3,9 +3,11 @@
 #include <KQuickManagedConfigModule>
 
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusInterface>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusReply>
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QLoggingCategory>
@@ -39,15 +41,25 @@ public:
             this, SLOT(onOperationCompleted(QString,QString,QString)));
     }
 
-    bool connected() const { return m_iface->isValid(); }
+    bool connected() const
+    {
+        const auto *busInterface = QDBusConnection::sessionBus().interface();
+        if (!busInterface || !m_iface->isValid()) {
+            return false;
+        }
+        const QDBusReply<bool> registered =
+            busInterface->isServiceRegistered(QStringLiteral("org.KapsuleIncusManager"));
+        return registered.isValid() && registered.value();
+    }
+
     QVariantList instances() const { return m_instances; }
     QString errorMessage() const { return m_errorMessage; }
 
     Q_INVOKABLE void refresh()
     {
+        emit connectedChanged();
         if (!connected()) {
             setError(QStringLiteral("Kapsule Incus Manager is not available on the session bus."));
-            emit connectedChanged();
             return;
         }
 
@@ -77,8 +89,7 @@ public:
                             m_instances.append(value.toObject().toVariantMap());
                         }
                     }
-                    m_errorMessage.clear();
-                    emit errorMessageChanged();
+                    setError(QString());
                     emit instancesChanged();
                 });
     }
@@ -94,6 +105,7 @@ public:
         }
         if (!connected()) {
             setError(QStringLiteral("Kapsule Incus Manager is not available."));
+            emit connectedChanged();
             return;
         }
 
