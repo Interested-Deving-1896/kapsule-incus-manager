@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "Manage Linux containers and virtual machines through Kapsule Incus Manager",
+        "Icon": "virtualbox",
+        "Name": "Kapsule",
+        "Category": "System"
+    },
+    "X-KDE-System-Settings-Parent-Category": "virtualization",
+    "X-KDE-Keywords": "Kapsule,Incus,Containers,Linux,Virtual Machines,Waydroid,Android"
+}
