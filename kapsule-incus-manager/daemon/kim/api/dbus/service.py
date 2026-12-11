@@ -15,8 +15,8 @@ from typing import Any
 from ...events import EventBus
 from ...incus.client import IncusClient
 from ...profiles.library import list_presets
-from ...provisioning.compose import convert_compose, deploy_compose
 from ...provisioning import waydroid as waydroid_provisioning
+from ...provisioning.compose import convert_compose, deploy_compose
 
 logger = logging.getLogger(__name__)
 
