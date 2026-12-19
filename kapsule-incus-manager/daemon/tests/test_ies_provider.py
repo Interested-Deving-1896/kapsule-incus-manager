@@ -8,7 +8,7 @@ import kim.incus.provider as provider
 def test_accepts_supported_provider(monkeypatch: pytest.MonkeyPatch) -> None:
     metadata = {
         "provider_id": "ies-incus-runtime",
-        "package_version": "0.1.3",
+        "package_version": "0.1.4",
         "runtime_api_major": 1,
         "runtime_api_minor": 0,
         "capabilities": sorted(provider._REQUIRED_CAPABILITIES),
@@ -58,5 +58,5 @@ def test_rejects_missing_required_capabilities(monkeypatch: pytest.MonkeyPatch) 
 def test_installed_ies_runtime_metadata_satisfies_kim_contract() -> None:
     metadata = provider.validate_ies_provider()
     assert metadata["provider_id"] == "ies-incus-runtime"
-    assert metadata["package_version"] == "0.1.3"
+    assert metadata["package_version"] == "0.1.4"
     assert metadata["runtime_api_major"] == 1
