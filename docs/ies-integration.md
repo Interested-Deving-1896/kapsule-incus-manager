@@ -13,7 +13,7 @@ provisioning policy, REST, D-Bus, CLI, desktop, and web surfaces.
 
 ## Current runtime integration
 
-- IES publishes `ies-incus-runtime` version `0.1.3` under `runtime/python`.
+- IES publishes `ies-incus-runtime` version `0.1.4` under `runtime/python`.
 - KIM pins the package to immutable IES commit
   `80438b6f34f180c2a83a57c2bebca50a117cc948` in
   `kapsule-incus-manager/daemon/pyproject.toml`.
