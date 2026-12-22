@@ -186,6 +186,12 @@ update_repo_metadata() {
   local owner="$1" repo="$2" context="$3"
   local desc_oneliner topics_raw
 
+  # Dry-run must suppress metadata mutations as well as README commits.
+  if [[ "$DRY_RUN" == "true" ]]; then
+    info "  [DRY_RUN] would update description and topics for ${owner}/${repo}"
+    return 0
+  fi
+
   desc_oneliner=$(llm_ask "$SYSTEM_PROMPT" \
     "Write a single sentence (max 120 chars) for the GitHub repo description. No punctuation at end.\n\n${context}" 80)
 
