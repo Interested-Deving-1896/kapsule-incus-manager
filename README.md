@@ -19,7 +19,13 @@ This project provides a unified management solution for Incus containers and vir
 ## Architecture
 
 <!-- AI:start:architecture -->
-_Architecture documentation pending._
+IES is the upstream authority for shared Incus engine contracts. KIM consumes IES and exposes the application-facing guest-management API to downstream consumers.
+
+`Incus-Engine-Subsystem (IES) -> KIM daemon -> REST / D-Bus -> web / desktop / CLI`
+
+KIM is the intended primary guest lifecycle and orchestration provider for KDE Neon Editions. KDE Neon Editions consumes KIM; KIM does not depend on KDE Neon Editions. The relationship is contract-defined and runtime activation remains gated on compatibility and end-to-end tests.
+
+See [IES integration](docs/ies-integration.md) and [KDE Neon Editions integration](docs/kde-neon-editions-integration.md).
 <!-- AI:end:architecture -->
 
 ## Install
@@ -90,6 +96,10 @@ Original project — unified Incus container and VM management with Qt6/QML desk
 | File | Description |
 |---|---|
 | [dep-graph/origins.md](https://github.com/Interested-Deving-1896/kapsule-incus-manager/blob/main/dep-graph/origins.md) | Dependency graph (Markdown table) |
+| [ies-consumer.yml](ies-consumer.yml) | KIM's upstream IES consumer contract |
+| [kde-neon-integration.yml](kde-neon-integration.yml) | KIM's downstream guest lifecycle provider contract |
+| [docs/ies-integration.md](docs/ies-integration.md) | IES/KIM ownership and migration boundary |
+| [docs/kde-neon-editions-integration.md](docs/kde-neon-editions-integration.md) | KIM/KDE Neon consumer boundary and qualification gates |
 <!-- AI:end:resources -->
 
 ## Accessibility
