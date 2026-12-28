@@ -6,7 +6,7 @@ Calamares is the KDE Neon installation-time orchestrator. KIM remains the guest-
 
 ## Shared contract
 
-Use the IES [Desktop Migration Contract v1](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/blob/feat/ultraswitch-ies-migration-contract/docs/desktop-migration-contract-v1.md) and its JSON Schema. The same messages must be used by Calamares, KIM's REST/D-Bus interfaces and the System Settings KCM. The schema defines messages; it does not claim these endpoints already exist.
+Use the IES [Desktop Migration Contract v1](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/blob/main/docs/desktop-migration-contract-v1.md) and its JSON Schema. The same messages must be used by Calamares, KIM's REST/D-Bus interfaces and the System Settings KCM. The schema defines messages; it does not claim these endpoints already exist.
 
 ## Installer-to-KIM flow
 
