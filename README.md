@@ -1,4 +1,3 @@
-[update-readmes]   Mode: rewrite — migrating to template structure...
 # kapsule-incus-manager
 
 [![AI agent ready](https://img.shields.io/badge/AI_agent-ready-2ea44f?style=flat-square)](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ai-agent-badges.md)
@@ -56,6 +55,8 @@ This repository includes the following per-repo workflows located in the `.githu
 - **rate-limit-rerun.yml**: Re-runs workflows when rate limits are reset. No secrets required.
 
 Org-wide CI operations, including branch cleanup, dependency updates, and upstream syncs, are managed centrally by the [fork-sync-all](https://github.com/Interested-Deving-1896/fork-sync-all) control plane.
+
+Run the README mobile-render regression tests with `bash scripts/tests/test-check-readme-render-mobile.sh`.
 <!-- AI:end:ci -->
 
 ## Mirror chain
