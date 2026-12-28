@@ -43,3 +43,47 @@ Use fake Incus adapters and temporary local test principals; tests must not requ
 5. Keep migration disabled by default and non-blocking to OS installation.
 
 No live migration endpoint, data transfer, restore, or production activation is authorized by this audit.
+
+
+## Follow-up source inspection
+
+The repository's default-branch paths are rooted under
+`kapsule-incus-manager/` (the audit paths above name the same files relative to
+that project directory). Follow-up inspection of the packaged source and
+interface contract adds the following precision:
+
+- `daemon/data/kim.service` has no `User=` or `Group=` directive. For a
+  system service, systemd therefore starts it as root unless an installed
+  override changes the identity. It also adds `SupplementaryGroups=incus-admin`.
+  This is a source-level default, not confirmation of the effective identity
+  on any installed host; inspect drop-ins and the running process before
+  assigning a principal model.
+- The service unit has `Requires=kim.socket`, but `daemon/kim/main.py`
+  constructs Uvicorn with `host="127.0.0.1"` and `port=8765`, then calls
+  `server.serve()`. No activated socket descriptors are passed to Uvicorn.
+  The socket unit additionally declares a per-user runtime Unix socket
+  (`%t/kim/kim.sock`), while the server startup has no visible Unix-socket
+  listener. This is a concrete unit/application mismatch to resolve, not
+  evidence that either socket is currently serving requests.
+- `daemon/kim/api/dbus/service.py` publishes `_KIMInterface` on
+  `SessionMessageBus()`. The XML interface
+  `api/schema/dbus/org.KapsuleIncusManager.xml` describes broad Incus
+  management methods, including instance create/delete, snapshot restore,
+  network/storage/profile/project changes, file push, remote configuration,
+  and provisioning. The service implementation delegates these methods to
+  the Incus client without a visible per-caller authorization check in the
+  inspected interface class. No policy or sender-identity enforcement was
+  established by this inspection.
+- The README describes a session-bus D-Bus client and loopback HTTP endpoint;
+  the architecture document also describes session or system bus and socket
+  activation. Those statements do not resolve the mismatch between the
+  packaged unit, runtime implementation, and documented deployment model.
+
+These additions strengthen the need to design the privilege boundary before
+adding migration methods. In particular, do not simply change the bus to the
+system bus, run the service as root, or expose the existing broad interface
+through a new transport as a shortcut. The first implementation remains a
+least-privilege, non-mutating capability/plan surface with explicit caller
+identity and negative tests. Existing general Incus management APIs are a
+separate security-hardening concern and must not be treated as safe merely
+because migration is not yet implemented.
