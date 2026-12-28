@@ -1,4 +1,3 @@
-[update-readmes]   Mode: rewrite — migrating to template structure...
 # kapsule-incus-manager
 
 [![AI agent ready](https://img.shields.io/badge/AI_agent-ready-2ea44f?style=flat-square)](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ai-agent-badges.md)
@@ -24,6 +23,8 @@ IES is the upstream authority for shared Incus engine contracts. KIM consumes IE
 `Incus-Engine-Subsystem (IES) -> KIM daemon -> REST / D-Bus -> web / desktop / CLI`
 
 KIM is the intended primary guest lifecycle and orchestration provider for KDE Neon Editions. KDE Neon Editions consumes KIM; KIM does not depend on KDE Neon Editions. The relationship is contract-defined and runtime activation remains gated on compatibility and end-to-end tests.
+
+The proposed BDFS/UltraSwitch migration experience is specified in [docs/bdfs-ultraswitch-migration.md](docs/bdfs-ultraswitch-migration.md). It remains staged architecture only: the shared contracts and documentation do not yet constitute an authenticated migration API, interactive installer, guest import, or restore implementation.
 
 See [IES integration](docs/ies-integration.md) and [KDE Neon Editions integration](docs/kde-neon-editions-integration.md).
 <!-- AI:end:architecture -->
@@ -55,6 +56,8 @@ This repository includes the following per-repo workflows located in the `.githu
 - **rate-limit-rerun.yml**: Re-runs workflows when rate limits are reset. No secrets required.
 
 Org-wide CI operations, including branch cleanup, dependency updates, and upstream syncs, are managed centrally by the [fork-sync-all](https://github.com/Interested-Deving-1896/fork-sync-all) control plane.
+
+Run the README mobile-render regression tests with `bash scripts/tests/test-check-readme-render-mobile.sh`.
 <!-- AI:end:ci -->
 
 ## Mirror chain
@@ -100,6 +103,7 @@ Original project — unified Incus container and VM management with Qt6/QML desk
 | [kde-neon-integration.yml](kde-neon-integration.yml) | KIM's downstream guest lifecycle provider contract |
 | [docs/ies-integration.md](docs/ies-integration.md) | IES/KIM ownership and migration boundary |
 | [docs/kde-neon-editions-integration.md](docs/kde-neon-editions-integration.md) | KIM/KDE Neon consumer boundary and qualification gates |
+| [docs/bdfs-ultraswitch-migration.md](docs/bdfs-ultraswitch-migration.md) | Staged migration architecture and safety gates |
 <!-- AI:end:resources -->
 
 ## Accessibility
