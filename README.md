@@ -4,11 +4,10 @@
 [![AI agent ready](https://img.shields.io/badge/AI_agent-ready-2ea44f?style=flat-square)](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ai-agent-badges.md)
 [![Open in Codex](https://img.shields.io/badge/Open_in-Codex-000000?style=flat-square&logo=openai&logoColor=white)](https://chatgpt.com/codex)
 [![Open in Claude Code](https://img.shields.io/badge/Open_in-Claude_Code-d97757?style=flat-square&logo=anthropic&logoColor=white)](https://claude.ai/code)
-[![Open in GitHub Copilot](https://img.shields.io/badge/Open_in-GitHub_Copilot-181717?style=flat-square&logo=githubcopilot&logoColor=white)](https://github.com/copilot)
+[![Open in GitHub Copilot](https://img.shields.io/badge/Open_in-GitHub_Copilot-181717?style=flat-square&logo=githubcopilot)
 [![Open in Cursor](https://img.shields.io/badge/Open_in-Cursor-111111?style=flat-square)](https://cursor.com/agents)
 [![Use with Gemini CLI](https://img.shields.io/badge/Use_with-Gemini_CLI-4285f4?style=flat-square&logo=googlegemini&logoColor=white)](https://github.com/google-gemini/gemini-cli)
 [![KDE Eco](https://img.shields.io/badge/KDE%20Eco-certified-brightgreen?logo=kde&logoColor=white&style=flat-square)](https://eco.kde.org/) [![Blue Angel](https://img.shields.io/badge/Blue%20Angel-DE--UZ%20215-0055a4?style=flat-square)](https://www.blauer-engel.de/en/certification/criteria)
-
 
 
 
@@ -19,7 +18,15 @@ This project provides a unified management solution for Incus containers and vir
 ## Architecture
 
 <!-- AI:start:architecture -->
-KIM provides a Qt6/QML desktop application, web interface and CLI for Incus management. The proposed BDFS/UltraSwitch migration experience is specified in [docs/bdfs-ultraswitch-migration.md](docs/bdfs-ultraswitch-migration.md); it is staged architecture only until the versioned BDFS/IES APIs and tested import adapters are available.
+IES is the upstream authority for shared Incus engine contracts. KIM consumes IES and exposes the application-facing guest-management API to downstream consumers.
+
+`Incus-Engine-Subsystem (IES) -> KIM daemon -> REST / D-Bus -> web / desktop / CLI`
+
+KIM is the intended primary guest lifecycle and orchestration provider for KDE Neon Editions. KDE Neon Editions consumes KIM; KIM does not depend on KDE Neon Editions. The relationship is contract-defined and runtime activation remains gated on compatibility and end-to-end tests.
+
+The proposed BDFS/UltraSwitch migration experience is specified in [docs/bdfs-ultraswitch-migration.md](docs/bdfs-ultraswitch-migration.md). It remains staged architecture only: the shared contracts and documentation do not yet constitute an authenticated migration API, interactive installer, guest import, or restore implementation.
+
+See [IES integration](docs/ies-integration.md) and [KDE Neon Editions integration](docs/kde-neon-editions-integration.md).
 <!-- AI:end:architecture -->
 
 ## Install
@@ -90,6 +97,11 @@ Original project — unified Incus container and VM management with Qt6/QML desk
 | File | Description |
 |---|---|
 | [dep-graph/origins.md](https://github.com/Interested-Deving-1896/kapsule-incus-manager/blob/main/dep-graph/origins.md) | Dependency graph (Markdown table) |
+| [ies-consumer.yml](ies-consumer.yml) | KIM's upstream IES consumer contract |
+| [kde-neon-integration.yml](kde-neon-integration.yml) | KIM's downstream guest lifecycle provider contract |
+| [docs/ies-integration.md](docs/ies-integration.md) | IES/KIM ownership and migration boundary |
+| [docs/kde-neon-editions-integration.md](docs/kde-neon-editions-integration.md) | KIM/KDE Neon consumer boundary and qualification gates |
+| [docs/bdfs-ultraswitch-migration.md](docs/bdfs-ultraswitch-migration.md) | Staged migration architecture and safety gates |
 <!-- AI:end:resources -->
 
 ## Accessibility
