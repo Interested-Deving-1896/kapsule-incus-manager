@@ -14,7 +14,10 @@ class PullRequestCredentialContainmentTests(unittest.TestCase):
 
     def test_fsa_helper_uses_trusted_base_and_no_token(self):
         workflow = (WORKFLOWS / "validate-config.yml").read_text(encoding="utf-8")
-        job = workflow.split("  fsa-check:", 1)[1].split("\n  ", 1)[0]
+        # Match the job boundary, not merely the first two spaces in an indented line.
+        job = workflow.split("  fsa-check:\n", 1)[1].split(
+            "\n  validate-gitlab-subgroups:\n", 1
+        )[0]
         self.assertIn("github.event.pull_request.base.sha || github.sha", job)
         self.assertIn("persist-credentials: false", job)
         self.assertNotIn("sparse-checkout:", job)
