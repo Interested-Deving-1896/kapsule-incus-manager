@@ -32,6 +32,18 @@ class PullRequestCredentialContainmentTests(unittest.TestCase):
         self.assertNotIn("GH_TOKEN:", job)
         self.assertNotIn("install-security-tools.sh", job)
 
+    def test_security_regression_job_is_read_only_and_required(self):
+        workflow = (WORKFLOWS / "validate-config.yml").read_text(encoding="utf-8")
+        job = workflow.split("  security-regression-tests:", 1)[1].split(
+            "\n  ratchet-lint:", 1
+        )[0]
+        self.assertIn("contents: read", job)
+        self.assertIn("persist-credentials: false", job)
+        self.assertIn("python3 -m unittest discover", job)
+        self.assertNotIn("secrets.", job)
+        required = workflow.split("  ci-required:", 1)[1]
+        self.assertIn("- security-regression-tests", required)
+
     def test_rebase_dispatch_is_confined_to_current_repository(self):
         workflow = (WORKFLOWS / "rebase-prs.yml").read_text(encoding="utf-8")
         self.assertNotIn("inputs.repo", workflow)
