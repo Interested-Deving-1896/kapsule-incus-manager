@@ -13,21 +13,32 @@ on:
         description: "Dry run — print actions without making changes"
         type: boolean
         required: false
+        default: true
+      confirm_replace:
+        description: "Explicitly confirm deleting and recreating all schedules in project 81413316"
+        type: boolean
+        required: false
         default: false
 
 jobs:
   setup-schedules:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
 
       - name: Setup GitLab CI schedules
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_SYNC_TOKEN }}
           PROJECT_ID: "81413316"
           DRY_RUN: ${{ inputs.dry_run }}
+          CONFIRM_REPLACE: ${{ inputs.confirm_replace }}
         run: |
           set -euo pipefail
+
+          if [ "${DRY_RUN}" != "true" ] && [ "${CONFIRM_REPLACE}" != "true" ]; then
+            echo "Refusing schedule mutation: set confirm_replace=true as well as dry_run=false."
+            exit 1
+          fi
 
           GL_API="https://gitlab.com/api/v4"
           AUTH="-H \"PRIVATE-TOKEN: ${GITLAB_TOKEN}\""
