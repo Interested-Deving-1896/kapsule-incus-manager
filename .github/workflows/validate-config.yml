@@ -109,10 +109,7 @@ jobs:
           disable-sudo: false
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
-          sparse-checkout: |
-            scripts/includes/fsa-mode.sh
-            scripts/write-summary.sh
-          sparse-checkout-cone-mode: false
+          # Full checkout is required to verify the FSA control-plane layout.
           # PR validation uses trusted base-branch helper code.
           ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
