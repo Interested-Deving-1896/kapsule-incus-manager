@@ -17,6 +17,7 @@ class PullRequestCredentialContainmentTests(unittest.TestCase):
         job = workflow.split("  fsa-check:", 1)[1].split("\n  ", 1)[0]
         self.assertIn("github.event.pull_request.base.sha || github.sha", job)
         self.assertIn("persist-credentials: false", job)
+        self.assertNotIn("sparse-checkout:", job)
         self.assertNotIn("GH_TOKEN:", job)
 
     def test_ratchet_has_no_secret_or_checkout_credential(self):
