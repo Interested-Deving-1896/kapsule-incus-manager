@@ -21,10 +21,6 @@ on:
     - cron: '10 5 */2 * *'   # Every 2 days at 05:10 UTC — PRs don't need rebasing daily
   workflow_dispatch:
     inputs:
-      repo:
-        description: 'owner/repo to process (default: this repo)'
-        required: false
-        type: string
       base_branch:
         description: 'Only update PRs targeting this base branch (blank = default branch)'
         required: false
@@ -50,7 +46,7 @@ on:
         default: true
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.repo || github.repository }}
+  group: ${{ github.workflow }}-${{ github.repository }}
   cancel-in-progress: true
 
 # ── Rate limits ───────────────────────────────────────────────────────────────
@@ -73,7 +69,7 @@ jobs:
       - name: Quota pre-flight
         id: quota
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           MIN_QUOTA: "400"
         run: |
           remaining=$(curl -sf \
@@ -108,7 +104,7 @@ jobs:
         id: fsa
         if: steps.quota.outputs.skip == 'false'
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           FSA_MANAGED: ${{ vars.FSA_MANAGED }}
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
@@ -123,8 +119,8 @@ jobs:
       - name: Rebase PRs
         if: steps.quota.outputs.skip == 'false' && steps.fsa.outputs.managed == 'false'
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          REPO: ${{ inputs.repo || github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           BASE_FILTER: ${{ inputs.base_branch || '' }}
           PR_FILTER: ${{ inputs.pr_filter || '' }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}

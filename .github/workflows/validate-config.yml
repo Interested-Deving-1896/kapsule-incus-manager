@@ -113,10 +113,12 @@ jobs:
             scripts/includes/fsa-mode.sh
             scripts/write-summary.sh
           sparse-checkout-cone-mode: false
+          # PR validation uses trusted base-branch helper code.
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
       - name: Check FSA mode
         id: fsa
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
           FSA_MANAGED: ${{ vars.FSA_MANAGED }}
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
@@ -598,22 +600,17 @@ jobs:
           egress-policy: audit
           disable-sudo: false
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # ratchet:actions/checkout@v4
+        with:
+          # PR files are inspected without persisting checkout credentials.
+          persist-credentials: false
 
-      - name: Install ratchet
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      - name: Install pinned ratchet
         run: |
-          if [[ -f .devcontainer/install-security-tools.sh ]]; then
-            bash .devcontainer/install-security-tools.sh
-          else
-            go install github.com/sethvargo/ratchet@latest
-          fi
+          go install github.com/sethvargo/ratchet@v0.12.0
           export PATH="${HOME}/.local/bin:${HOME}/go/bin:${PATH}"
           ratchet --version || true
 
       - name: Lint workflow action pins
-        env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
           export PATH="${HOME}/.local/bin:${HOME}/go/bin:${PATH}"
           # Warn only — do not fail the gate on unpinned refs yet.

@@ -1,0 +1,44 @@
+"""Offline negative tests for privileged PR-event workflow boundaries."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = ROOT / ".github" / "workflows"
+
+
+class PullRequestCredentialContainmentTests(unittest.TestCase):
+    def test_validate_config_never_injects_repository_pat(self):
+        workflow = (WORKFLOWS / "validate-config.yml").read_text(encoding="utf-8")
+        self.assertNotIn("secrets.SYNC_TOKEN", workflow)
+        self.assertNotIn("secrets.GH_TOKEN", workflow)
+
+    def test_fsa_helper_uses_trusted_base_and_no_token(self):
+        workflow = (WORKFLOWS / "validate-config.yml").read_text(encoding="utf-8")
+        job = workflow.split("  fsa-check:", 1)[1].split("\n  ", 1)[0]
+        self.assertIn("github.event.pull_request.base.sha || github.sha", job)
+        self.assertIn("persist-credentials: false", job)
+        self.assertNotIn("GH_TOKEN:", job)
+
+    def test_ratchet_has_no_secret_or_checkout_credential(self):
+        workflow = (WORKFLOWS / "validate-config.yml").read_text(encoding="utf-8")
+        job = workflow.split("  ratchet-lint:", 1)[1].split(
+            "\n  # ── Required status check gate", 1
+        )[0]
+        self.assertIn("persist-credentials: false", job)
+        self.assertIn("github.com/sethvargo/ratchet@v0.12.0", job)
+        self.assertNotIn("secrets.", job)
+        self.assertNotIn("GITHUB_TOKEN:", job)
+        self.assertNotIn("GH_TOKEN:", job)
+        self.assertNotIn("install-security-tools.sh", job)
+
+    def test_rebase_dispatch_is_confined_to_current_repository(self):
+        workflow = (WORKFLOWS / "rebase-prs.yml").read_text(encoding="utf-8")
+        self.assertNotIn("inputs.repo", workflow)
+        self.assertNotIn("secrets.SYNC_TOKEN", workflow)
+        self.assertNotIn("      repo:", workflow)
+        self.assertIn("REPO: ${{ github.repository }}", workflow)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()
