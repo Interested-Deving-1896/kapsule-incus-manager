@@ -1,5 +1,8 @@
 name: Mirror Watchdog
 
+# Report mirror failures for operator triage. Automatic re-dispatch is
+# intentionally disabled: retries can perform external mirror/provider writes.
+
 on:
   workflow_run:
     workflows:
@@ -12,53 +15,29 @@ on:
 
 concurrency:
   group: mirror-watchdog-${{ github.event.workflow_run.name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
-  actions: write
   contents: read
 
 jobs:
-  retry:
+  report:
     runs-on: ubuntu-latest
     if: github.event.workflow_run.conclusion == 'failure'
+    timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Log failure context
-        run: |
-          echo "Mirror workflow failed:"
-          echo "  Workflow: ${{ github.event.workflow_run.name }}"
-          echo "  Run ID  : ${{ github.event.workflow_run.id }}"
-          echo "  Branch  : ${{ github.event.workflow_run.head_branch }}"
-          echo "  Started : ${{ github.event.workflow_run.created_at }}"
-
-      - name: Wait before retry
-        run: sleep 300
-
-      - name: Retry mirror
+      - name: Report failure context
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}  # Changed from SYNC_TOKEN to GH_TOKEN
           WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CREATED_AT: ${{ github.event.workflow_run.created_at }}
+          HTML_URL: ${{ github.event.workflow_run.html_url }}
         run: |
-          case "$WORKFLOW_NAME" in
-            "Mirror Interested-Deving-1896 → OSP") TARGET=mirror-to-osp.yml ;;
-            "Mirror Orgs")                         TARGET=mirror-orgs-full.yml ;;
-            "Mirror OSP → GitLab")                 TARGET=mirror-osp-to-gitlab.yml ;;
-            "Mirror Releases")                     TARGET=mirror-releases.yml ;;
-            "Mirror Artifacts")                    TARGET=mirror-artifacts.yml ;;
-            *) echo "Unknown workflow '${WORKFLOW_NAME}' — nothing to retry"; exit 0 ;;
-          esac
-          echo "Retrying ${TARGET}..."
-          gh workflow run "$TARGET" \
-            --repo ${{ github.repository }} \
-            --ref main
-          echo "Retry triggered."
-
-      - name: Write summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-          INPUTS_JSON: ${{ toJSON(inputs) }}
-        run: bash ./scripts/write-summary.sh
+          echo "::warning::Mirror workflow failed; operator review is required."
+          echo "Workflow: ${WORKFLOW_NAME}"
+          echo "Run ID: ${RUN_ID}"
+          echo "Branch: ${BRANCH}"
+          echo "Started: ${CREATED_AT}"
+          echo "Run URL: ${HTML_URL}"
+          echo "No retry was dispatched. Re-run only after reviewing the failure and confirming the intended external write scope."
