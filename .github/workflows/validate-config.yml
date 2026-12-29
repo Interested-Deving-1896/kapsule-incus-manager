@@ -586,6 +586,24 @@ jobs:
           INPUTS_JSON: ${{ toJSON(inputs) }}
         run: bash scripts/write-summary.sh
 
+  security-regression-tests:
+    name: PR-event security regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+          disable-sudo: false
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run offline security regression tests
+        run: python3 -m unittest discover -s tests -p 'test_pr_event_security.py' -v
+
   ratchet-lint:
     name: Ratchet — check pinned action refs
     runs-on: ubuntu-latest
@@ -639,6 +657,7 @@ jobs:
       - scan-agent-configs
       - validate-workflow-schemas
       - ratchet-lint
+      - security-regression-tests
     if: always()
     steps:
       - name: Harden runner
