@@ -2,16 +2,11 @@ name: OTA Self-Update
 
 # Propagated to opted-in forks via the standalone template profile.
 #
-# Runs on a schedule in the fork. Checks the latest OTA release tag from
-# fork-sync-all, compares it against the pinned_sha in .ota/config.yml,
-# and opens a self-update PR if the fork is behind.
-#
-# This is the pull-based fallback path — it ensures forks stay current
-# even if the push-based delivery PR from ota-deliver.sh was never merged.
+# Manual, operator-invoked pull-based fallback. No unattended source-code
+# execution or repository writes occur on a schedule.
+# The payload builder is fetched from a fixed, reviewed FSA commit.
 
 on:
-  schedule:
-    - cron: '15 5 * * 1' # Weekly on Monday at 05:15 UTC
   workflow_dispatch:
     inputs:
       mode:
@@ -23,7 +18,12 @@ on:
           - full # Full sync: reconcile entire repo structure
           - delta # Delta: diff from pinned SHA to latest release only
       dry_run:
-        description: "Report changes without opening a PR"
+        description: "Report changes without applying files or opening a PR"
+        required: false
+        default: true
+        type: boolean
+      apply:
+        description: "Explicitly authorize applying the pinned OTA payload and opening a PR (requires dry_run=false)"
         required: false
         default: false
         type: boolean
@@ -133,6 +133,22 @@ jobs:
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
           echo "Latest OTA release: ${tag} (${sha:0:8})"
 
+      - name: Resolve release commit SHA
+        id: release_commit
+        if: steps.config.outputs.enabled == 'true' && steps.latest.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GH_TOKEN || github.token }}
+          SOURCE_REPO: ${{ steps.source.outputs.source_repo }}
+          RELEASE_TAG: ${{ steps.latest.outputs.tag }}
+        run: |
+          response=$(curl -fsS \
+            -H "Authorization: token ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "${API}/repos/${SOURCE_REPO}/commits/${RELEASE_TAG}")
+          sha=$(echo "${response}" | python3 -c "import sys,json; print(json.load(sys.stdin)['sha'])")
+          [[ "${sha}" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid release commit SHA"; exit 1; }
+          echo "sha=${sha}" >> "${GITHUB_OUTPUT}"
+
       - name: Check if update needed
         id: check
         if: steps.config.outputs.enabled == 'true' && steps.latest.outputs.tag != ''
@@ -160,13 +176,17 @@ jobs:
           TARGET_REPO: ${{ github.repository }}
           TARGET_PINNED_SHA: ${{ steps.config.outputs.pinned_sha }}
           OTA_VERSION: ${{ steps.latest.outputs.tag }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          DRY_RUN: ${{ inputs.dry_run }}
           MODE: ${{ inputs.mode || 'full' }}
+          OTA_SOURCE_SHA: 0d61ea92f13a17c7695e64b572962c8ca20031f7
         run: |
-          # Clone the upstream source to get the payload build script
-          git clone --quiet --depth=1 \
-            "https://x-access-token:${GH_TOKEN}@github.com/${SOURCE_REPO}.git" \
-            /tmp/fork-sync-all-ota
+          # Fetch only the reviewed payload-builder revision. Never execute
+          # scripts from the mutable upstream repository being synchronized.
+          mkdir -p /tmp/fork-sync-all-ota
+          git -C /tmp/fork-sync-all-ota init -q
+          git -C /tmp/fork-sync-all-ota remote add origin "https://x-access-token:${GH_TOKEN}@github.com/Interested-Deving-1896/fork-sync-all.git"
+          git -C /tmp/fork-sync-all-ota fetch --quiet --depth=1 origin "${OTA_SOURCE_SHA}"
+          git -C /tmp/fork-sync-all-ota checkout --quiet --detach FETCH_HEAD
 
           export PAYLOAD_DIR=$(mktemp -d)
           export MANIFEST_FILE="/tmp/fork-sync-all-ota/config/template-manifest.yml"
@@ -197,7 +217,7 @@ jobs:
           done < "${PAYLOAD_DIR}/.ota-changed-files"
 
           # Update .ota/config.yml with new pinned_sha + version
-          OTA_SHA="${{ steps.latest.outputs.sha }}"
+          OTA_SHA="${{ steps.release_commit.outputs.sha }}"
           NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           sed -i "s|^pinned_sha:.*|pinned_sha: \"${OTA_SHA}\"|" .ota/config.yml
           sed -i "s|^pinned_at:.*|pinned_at: \"${NOW}\"|"       .ota/config.yml
@@ -212,7 +232,8 @@ jobs:
           steps.config.outputs.enabled == 'true' &&
           steps.latest.outputs.tag != '' &&
           steps.check.outputs.needed == 'true' &&
-          (inputs.dry_run == false || inputs.dry_run == '')
+          inputs.apply == true &&
+          inputs.dry_run == false
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GH_TOKEN || github.token }}
           SOURCE_REPO: ${{ steps.source.outputs.source_repo }}
