@@ -176,7 +176,7 @@ jobs:
           TARGET_REPO: ${{ github.repository }}
           TARGET_PINNED_SHA: ${{ steps.config.outputs.pinned_sha }}
           OTA_VERSION: ${{ steps.latest.outputs.tag }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          DRY_RUN: ${{ !(inputs.apply == true && inputs.dry_run == false) }}
           MODE: ${{ inputs.mode || 'full' }}
           OTA_SOURCE_SHA: 0d61ea92f13a17c7695e64b572962c8ca20031f7
         run: |
