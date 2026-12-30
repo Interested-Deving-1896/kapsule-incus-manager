@@ -30,3 +30,6 @@ jobs:
       - name: Run client compatibility tests
         working-directory: kapsule-incus-manager/daemon
         run: python3 -m pytest tests/test_incus_client.py tests/test_ies_provider.py -q
+      - name: Run remote credential storage regression tests
+        working-directory: kapsule-incus-manager/daemon
+        run: python3 -m pytest tests/test_remote_tls.py -q
