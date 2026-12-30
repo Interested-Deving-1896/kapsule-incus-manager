@@ -138,6 +138,7 @@ async def test_rest_remote_reads_never_disclose_private_key(tmp_path, monkeypatc
 def test_dbus_remote_reads_never_disclose_private_key(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     incus = Mock()
+    incus.list_remote_names.return_value = ["private-incus"]
     interface = _KIMInterface(incus)
     body = {
         "name": "private-incus",
