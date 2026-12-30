@@ -33,6 +33,11 @@ on:
         description: 'Report only — no updates or comments'
         required: false
         type: boolean
+        default: true
+      apply:
+        description: 'Explicitly authorize PR branch updates and conflict comments (manual dispatch only)'
+        required: false
+        type: boolean
         default: false
       skip_drafts:
         description: 'Skip draft PRs'
@@ -123,7 +128,7 @@ jobs:
           REPO: ${{ github.repository }}
           BASE_FILTER: ${{ inputs.base_branch || '' }}
           PR_FILTER: ${{ inputs.pr_filter || '' }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.apply == true && inputs.dry_run == false && 'false' || 'true' }}
           SKIP_DRAFTS: ${{ inputs.skip_drafts == false && 'false' || 'true' }}
           POST_COMMENTS: ${{ inputs.post_comments == false && 'false' || 'true' }}
           MIN_QUOTA: "500"
