@@ -15,7 +15,7 @@
 # Optional env vars:
 #   BASE_FILTER   — only process PRs targeting this base branch (default: repo default)
 #   PR_FILTER     — comma-separated PR numbers to process (blank = all open PRs)
-#   DRY_RUN       — true = report only, no updates or comments (default: false)
+#   DRY_RUN       — true = report only, no updates or comments (default: true)
 #   SKIP_DRAFTS   — true = skip draft PRs (default: true)
 #   POST_COMMENTS — true = post a comment on conflicting PRs (default: true)
 #   MIN_QUOTA     — minimum REST quota required to start (default: 500)
@@ -26,7 +26,7 @@ set -uo pipefail
 : "${REPO:?REPO is required — owner/repo format}"
 
 GH_API="https://api.github.com"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 SKIP_DRAFTS="${SKIP_DRAFTS:-true}"
 POST_COMMENTS="${POST_COMMENTS:-true}"
 BASE_FILTER="${BASE_FILTER:-}"
