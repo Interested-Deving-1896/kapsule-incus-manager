@@ -17,7 +17,8 @@ jobs:
       - name: Check out KIM
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
       - name: Install test tooling
-        run: >-\n          python3 -m pip install --upgrade pip pytest pytest-asyncio hatchling fastapi uvicorn[standard] httpx websockets pyyaml
+        run: >-
+          python3 -m pip install --upgrade pip pytest pytest-asyncio hatchling fastapi uvicorn[standard] httpx websockets pyyaml
       - name: Install the pinned IES runtime
         run: >-
           python3 -m pip install
