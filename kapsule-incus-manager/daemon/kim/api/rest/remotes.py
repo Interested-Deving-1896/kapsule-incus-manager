@@ -7,11 +7,12 @@ subsequent API calls can target the new remote immediately.
 
 from __future__ import annotations
 
-import json
 import pathlib
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
+
+from ...remotes_store import load_remotes, public_remote, save_remotes
 
 router = APIRouter(tags=["remotes"])
 
@@ -19,14 +20,11 @@ _REMOTES_FILE = pathlib.Path.home() / ".config" / "kim" / "remotes.json"
 
 
 def _load() -> dict[str, Any]:
-    if _REMOTES_FILE.exists():
-        return json.loads(_REMOTES_FILE.read_text())
-    return {}
+    return load_remotes(_REMOTES_FILE)
 
 
 def _save(remotes: dict[str, Any]) -> None:
-    _REMOTES_FILE.parent.mkdir(parents=True, exist_ok=True)
-    _REMOTES_FILE.write_text(json.dumps(remotes, indent=2))
+    save_remotes(remotes, _REMOTES_FILE)
 
 
 def _incus(req: Request):  # type: ignore[return]
@@ -41,7 +39,7 @@ async def list_remotes(req: Request) -> Any:
     for name in live:
         if name not in remotes:
             remotes[name] = {"name": name, "url": "unix://", "protocol": "incus"}
-    return list(remotes.values())
+    return [public_remote(remote) for remote in remotes.values()]
 
 
 @router.post("/remotes", status_code=201)
@@ -64,7 +62,7 @@ async def add_remote(req: Request, body: dict[str, Any]) -> Any:
         tls_key=body.get("tls_key"),
         tls_ca=body.get("tls_ca"),
     )
-    return body
+    return public_remote(body)
 
 
 @router.get("/remotes/{name}")
@@ -74,7 +72,7 @@ async def get_remote(name: str) -> Any:
         return {"name": "local", "url": "unix://", "protocol": "incus"}
     if name not in remotes:
         raise HTTPException(404, f"Remote '{name}' not found")
-    return remotes[name]
+    return public_remote(remotes[name])
 
 
 @router.delete("/remotes/{name}", status_code=204)
