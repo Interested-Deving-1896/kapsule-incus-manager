@@ -45,6 +45,7 @@ async def test_rest_remote_add_passes_ca_bundle_to_ies(tmp_path, monkeypatch):
 def test_dbus_remote_add_passes_ca_bundle_to_ies(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     incus = Mock()
+    incus.list_remote_names.return_value = ["private-incus"]
     interface = _KIMInterface(incus)
     body = {
         "name": "private-incus",
@@ -119,6 +120,7 @@ async def test_rest_remote_reads_never_disclose_private_key(tmp_path, monkeypatc
     remote_file = tmp_path / "remotes.json"
     monkeypatch.setattr(remotes, "_REMOTES_FILE", remote_file)
     incus = Mock()
+    incus.list_remote_names.return_value = ["private-incus"]
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(incus=incus)))
     body = {
         "name": "private-incus",
