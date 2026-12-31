@@ -14,6 +14,11 @@ on:
       dry_run:
         description: "Report without syncing"
         required: false
+        default: true
+        type: boolean
+      apply:
+        description: "Explicitly authorize upstream synchronization"
+        required: false
         default: false
         type: boolean
       force:
@@ -97,7 +102,8 @@ jobs:
           GITHUB_OWNER: ${{ github.repository_owner }}
           REPO_FILTER: ${{ inputs.repo_filter || '' }}
           BRANCH_FILTER: ${{ inputs.branch_filter || '' }}
-          DRY_RUN: ${{ inputs.dry_run == true || github.event.inputs.dry_run == 'true' }}
+          # Scheduled runs are report-only; manual sync requires apply=true and dry_run=false.
+          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.apply != true || inputs.dry_run != false }}
           FORCE: ${{ inputs.force == true || github.event.inputs.force == 'true' }}
         run: |
           source scripts/includes/quota-instrument.sh
