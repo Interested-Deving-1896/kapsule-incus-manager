@@ -30,7 +30,7 @@
 # Optional env:
 #   RESERVE_FLOOR   — minimum quota to maintain (default: 1000)
 #   GRACE_MIN       — don't cancel runs newer than this many minutes (default: 5)
-#   DRY_RUN         — "true" to report without cancelling (default: false)
+#   DRY_RUN         — "true" to report without cancelling (default: true)
 #   THIS_RUN_ID     — current run ID to never cancel (set by workflow)
 
 set -uo pipefail
@@ -40,7 +40,7 @@ set -uo pipefail
 
 RESERVE_FLOOR="${RESERVE_FLOOR:-1000}"
 GRACE_MIN="${GRACE_MIN:-5}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 THIS_RUN_ID="${THIS_RUN_ID:-0}"
 API="https://api.github.com"
 # FLUSH_ACTIVE — set by flush-lifecycle.yml while the flush pipeline is running.

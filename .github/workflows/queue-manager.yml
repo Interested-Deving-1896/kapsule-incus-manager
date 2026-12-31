@@ -43,6 +43,11 @@ on:
       dry_run:
         description: "Report what would be cancelled without acting"
         required: false
+        default: true
+        type: boolean
+      apply:
+        description: "Explicitly authorize cancellation of queued workflow runs"
+        required: false
         default: false
         type: boolean
 
@@ -113,7 +118,8 @@ jobs:
           REPO: ${{ github.repository }}
           THIS_RUN_ID: ${{ github.run_id }}
           STALE_QUEUE_MIN: ${{ inputs.stale_queue_min || '25' }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          # Scheduled and workflow_run events are always report-only. Manual cancellation requires both apply=true and dry_run=false.
+          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.apply != true || inputs.dry_run != false }}
           MIN_QUOTA: "300"
           # FLUSH_ACTIVE — set by flush-lifecycle.yml while the flush pipeline runs.
           # When true, tier 2 (HIGH) runs are protected from eviction.
