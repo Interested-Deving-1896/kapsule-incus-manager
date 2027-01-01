@@ -452,7 +452,7 @@ async def test_generic_create_uses_exec_form_and_sudo_is_opt_in() -> None:
     incus = make_incus()
     await create_container(incus, {"name": "safe", "user_name": "builder"})
     payload = incus.create_instance.call_args[0][0]
-    cloud = yaml.safe_load(payload["config"]["user.user-data"].split("\\n", 1)[1])
+    cloud = yaml.safe_load(payload["config"]["user.user-data"].split("\n", 1)[1])
     commands = cloud["runcmd"]
     assert ["useradd", "--uid", "1000", "--gid", "1000", "--create-home",
             "--home-dir", "/home/builder", "--shell", "/bin/bash", "builder"] in commands
@@ -472,10 +472,10 @@ async def test_compose_deploy_rejects_unsafe_instance_name() -> None:
 def test_compose_cloud_init_serializes_user_content_as_yaml_data() -> None:
     from kim.provisioning.compose import _build_cloud_init
     import yaml
-    payload = _build_cloud_init("safe-name", "services:\\n  web:\\n    image: nginx")
-    doc = yaml.safe_load(payload.split("\\n", 1)[1])
+    payload = _build_cloud_init("safe-name", "services:\n  web:\n    image: nginx")
+    doc = yaml.safe_load(payload.split("\n", 1)[1])
     compose_file = next(item for item in doc["write_files"]
                         if item["path"] == "/appdata/docker-compose.yml")
-    assert compose_file["content"] == "services:\\n  web:\\n    image: nginx"
+    assert compose_file["content"] == "services:\n  web:\n    image: nginx"
     assert compose_file["permissions"] == "0600"
     assert all(isinstance(command, list) for command in doc["runcmd"])
