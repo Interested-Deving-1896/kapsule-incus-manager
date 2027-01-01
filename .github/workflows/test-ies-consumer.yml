@@ -34,3 +34,6 @@ jobs:
       - name: Run remote credential storage regression tests
         working-directory: kapsule-incus-manager/daemon
         run: python3 -m pytest tests/test_remote_tls.py -q
+      - name: Run provisioning security regression tests
+        working-directory: kapsule-incus-manager/daemon
+        run: python3 -m pytest tests/test_provisioning.py tests/test_provisioning_plugins.py -q
