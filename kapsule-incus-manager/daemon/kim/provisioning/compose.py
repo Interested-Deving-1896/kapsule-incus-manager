@@ -80,19 +80,19 @@ def _build_cloud_init(name: str, compose_src: str) -> str:
     compose_src = _validate_compose_source(compose_src)
     service = f"compose-{name}"
     service_unit = (
-        "[Unit]\\n"
-        f"Description=docker-compose app: {name}\\n"
-        "After=docker.service\\nRequires=docker.service\\n\\n"
-        "[Service]\\nType=simple\\nWorkingDirectory=/appdata\\n"
-        "ExecStart=/usr/bin/docker compose up\\n"
-        "ExecStop=/usr/bin/docker compose down\\nRestart=on-failure\\n\\n"
-        "[Install]\\nWantedBy=multi-user.target\\n"
+        "[Unit]\n"
+        f"Description=docker-compose app: {name}\n"
+        "After=docker.service\nRequires=docker.service\n\n"
+        "[Service]\nType=simple\nWorkingDirectory=/appdata\n"
+        "ExecStart=/usr/bin/docker compose up\n"
+        "ExecStop=/usr/bin/docker compose down\nRestart=on-failure\n\n"
+        "[Install]\nWantedBy=multi-user.target\n"
     )
     watcher_unit = (
-        "[Unit]\\n"
-        f"Description=Watch docker-compose.yml for {name}\\n\\n"
-        "[Path]\\nPathModified=/appdata/docker-compose.yml\\n\\n"
-        "[Install]\\nWantedBy=multi-user.target\\n"
+        "[Unit]\n"
+        f"Description=Watch docker-compose.yml for {name}\n\n"
+        "[Path]\nPathModified=/appdata/docker-compose.yml\n\n"
+        "[Install]\nWantedBy=multi-user.target\n"
     )
     doc = {
         "package_update": True,
@@ -111,7 +111,7 @@ def _build_cloud_init(name: str, compose_src: str) -> str:
             ["systemctl", "enable", "--now", f"{service}-watcher.path"],
         ],
     }
-    return "#cloud-config\\n" + yaml.safe_dump(doc, sort_keys=False)
+    return "#cloud-config\n" + yaml.safe_dump(doc, sort_keys=False)
 
 
 def convert_compose(compose_yaml: str) -> dict[str, Any]:
