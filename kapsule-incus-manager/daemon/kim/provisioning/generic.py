@@ -34,9 +34,9 @@ from ._base import (
 
 # ── Input validation ──────────────────────────────────────────────────────────
 
-_USERNAME_RE = re.compile(r"[a-z_][a-z0-9_-]{0,31}\\Z")
-_PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9+.-]*\\Z")
-_INSTANCE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.-]{0,62}\\Z")
+_USERNAME_RE = re.compile(r"[a-z_][a-z0-9_-]{0,31}\Z")
+_PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9+.-]*\Z")
+_INSTANCE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.-]{0,62}\Z")
 
 
 def _validate_instance_name(value: Any) -> str:
@@ -130,7 +130,7 @@ async def create_container(incus: Any, config: dict[str, Any]) -> dict[str, Any]
     if allow_sudo:
         write_files = [{
             "path": f"/etc/sudoers.d/{user_name}",
-            "content": f"{user_name} ALL=(ALL) NOPASSWD:ALL\\n",
+            "content": f"{user_name} ALL=(ALL) NOPASSWD:ALL\n",
             "owner": "root:root",
             "permissions": "0440",
         }]
