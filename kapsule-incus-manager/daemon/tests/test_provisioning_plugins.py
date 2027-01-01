@@ -421,3 +421,61 @@ async def test_windows_cloud_sync_stores_in_config() -> None:
     payload = incus.put.call_args[1]["json"]
     assert payload["config"]["user.iwt.cloud_sync.remote"] == "b2"
     assert payload["config"]["user.iwt.cloud_sync.path"] == "bucket/backups"
+
+
+# ── Security regression tests: provisioning input handling ────────────────────
+
+@pytest.mark.asyncio
+async def test_generic_create_rejects_shell_metacharacters_in_username() -> None:
+    from kim.provisioning.generic import create_container
+    incus = make_incus()
+    with pytest.raises(ValueError, match="Linux account name"):
+        await create_container(incus, {"name": "safe", "user_name": "x;touch /tmp/pwn"})
+    incus.create_instance.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_generic_create_rejects_uid_and_home_traversal() -> None:
+    from kim.provisioning.generic import create_container
+    incus = make_incus()
+    with pytest.raises(ValueError, match="user_uid"):
+        await create_container(incus, {"name": "safe", "user_uid": "1000"})
+    with pytest.raises(ValueError, match="parent-directory"):
+        await create_container(incus, {"name": "safe", "home": "/home/user/../../etc"})
+    incus.create_instance.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_generic_create_uses_exec_form_and_sudo_is_opt_in() -> None:
+    from kim.provisioning.generic import create_container
+    import yaml
+    incus = make_incus()
+    await create_container(incus, {"name": "safe", "user_name": "builder"})
+    payload = incus.create_instance.call_args[0][0]
+    cloud = yaml.safe_load(payload["config"]["user.user-data"].split("\\n", 1)[1])
+    commands = cloud["runcmd"]
+    assert ["useradd", "--uid", "1000", "--gid", "1000", "--create-home",
+            "--home-dir", "/home/builder", "--shell", "/bin/bash", "builder"] in commands
+    assert not cloud.get("write_files")
+    assert all(isinstance(command, list) for command in commands)
+
+
+@pytest.mark.asyncio
+async def test_compose_deploy_rejects_unsafe_instance_name() -> None:
+    from kim.provisioning.compose import deploy_compose
+    incus = make_incus()
+    with pytest.raises(ValueError, match="valid Incus instance name"):
+        await deploy_compose(incus, {"name": "bad;touch /tmp/pwn", "compose": "services: {}"})
+    incus.create_instance.assert_not_called()
+
+
+def test_compose_cloud_init_serializes_user_content_as_yaml_data() -> None:
+    from kim.provisioning.compose import _build_cloud_init
+    import yaml
+    payload = _build_cloud_init("safe-name", "services:\\n  web:\\n    image: nginx")
+    doc = yaml.safe_load(payload.split("\\n", 1)[1])
+    compose_file = next(item for item in doc["write_files"]
+                        if item["path"] == "/appdata/docker-compose.yml")
+    assert compose_file["content"] == "services:\\n  web:\\n    image: nginx"
+    assert compose_file["permissions"] == "0600"
+    assert all(isinstance(command, list) for command in doc["runcmd"])
