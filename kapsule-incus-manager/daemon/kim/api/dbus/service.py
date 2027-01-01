@@ -16,6 +16,7 @@ from ...events import EventBus
 from ...incus.client import IncusClient
 from ...profiles.library import list_presets
 from ...provisioning.compose import convert_compose, deploy_compose
+from ...remotes_store import default_remotes_path, load_remotes, public_remote, save_remotes
 
 logger = logging.getLogger(__name__)
 
@@ -326,53 +327,40 @@ class _KIMInterface:
     # ── Remotes ───────────────────────────────────────────────────────────
 
     def ListRemotes(self) -> str:
-        import pathlib
-        cfg = pathlib.Path.home() / ".config" / "kim" / "remotes.json"
-        stored: dict = {}
-        if cfg.exists():
-            import json as _json
-            stored = _json.loads(cfg.read_text())
+        stored = load_remotes(default_remotes_path())
         for name in self._incus.list_remote_names():
             if name not in stored:
                 stored[name] = {"name": name, "url": "unix://", "protocol": "incus"}
-        return json.dumps(list(stored.values()))
+        return json.dumps([public_remote(remote) for remote in stored.values()])
 
     def AddRemote(self, config: str) -> None:
-        import pathlib
         body = json.loads(config)
-        name = body["name"]
+        name = body.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("name is required")
         if bool(body.get("tls_cert")) != bool(body.get("tls_key")):
             raise ValueError("tls_cert and tls_key must be provided together")
-        cfg_path = pathlib.Path.home() / ".config" / "kim" / "remotes.json"
-        cfg_path.parent.mkdir(parents=True, exist_ok=True)
-        stored: dict = {}
-        if cfg_path.exists():
-            stored = json.loads(cfg_path.read_text())
+        stored = load_remotes(default_remotes_path())
+        if name in stored:
+            raise ValueError(f"Remote '{name}' already exists")
         stored[name] = body
-        cfg_path.write_text(json.dumps(stored, indent=2))
+        save_remotes(stored, default_remotes_path())
         self._incus.add_remote(name, url=body["url"],
                                tls_cert=body.get("tls_cert"),
                                tls_key=body.get("tls_key"),
                                tls_ca=body.get("tls_ca"))
 
     def GetRemote(self, name: str) -> str:
-        import pathlib
-        cfg = pathlib.Path.home() / ".config" / "kim" / "remotes.json"
-        stored: dict = {}
-        if cfg.exists():
-            stored = json.loads(cfg.read_text())
+        stored = load_remotes(default_remotes_path())
         if name in stored:
-            return json.dumps(stored[name])
-        # Fall back to a minimal record for built-in remotes
+            return json.dumps(public_remote(stored[name]))
         return json.dumps({"name": name, "url": "unix://", "protocol": "incus"})
 
     def RemoveRemote(self, name: str) -> None:
-        import pathlib
-        cfg_path = pathlib.Path.home() / ".config" / "kim" / "remotes.json"
-        if cfg_path.exists():
-            stored = json.loads(cfg_path.read_text())
-            stored.pop(name, None)
-            cfg_path.write_text(json.dumps(stored, indent=2))
+        path = default_remotes_path()
+        stored = load_remotes(path)
+        stored.pop(name, None)
+        save_remotes(stored, path)
         self._incus.remove_remote(name)
 
     def ActivateRemote(self, name: str) -> None:
