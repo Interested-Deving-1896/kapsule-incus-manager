@@ -1,0 +1,45 @@
+name: KIM KCM contract tests
+
+on:
+  pull_request:
+    paths:
+      - "kapsule-incus-manager/daemon/**"
+      - "kapsule-incus-manager/api/schema/dbus/**"
+      - "kapsule-incus-manager/ui-qml/kcm/**"
+      - ".github/workflows/kcm-contract-tests.yml"
+  push:
+    branches:
+      - main
+      - feat/systemsettings-kcm
+    paths:
+      - "kapsule-incus-manager/daemon/**"
+      - "kapsule-incus-manager/api/schema/dbus/**"
+      - "kapsule-incus-manager/ui-qml/kcm/**"
+      - ".github/workflows/kcm-contract-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  daemon-contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # ratchet:actions/setup-python@v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Install focused test dependencies
+        run: python -m pip install --disable-pip-version-check pytest httpx pyyaml
+      - name: Run Waydroid D-Bus and provisioning tests
+        env:
+          PYTHONPATH: kapsule-incus-manager/daemon
+        run: |
+          python -m pytest -q \
+            kapsule-incus-manager/daemon/tests/test_dbus_waydroid.py \
+            kapsule-incus-manager/daemon/tests/test_waydroid_provisioning_validation.py
+      - name: Validate D-Bus introspection XML
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          ET.parse("kapsule-incus-manager/api/schema/dbus/org.KapsuleIncusManager.xml")
+          PY

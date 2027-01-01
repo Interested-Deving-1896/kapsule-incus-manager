@@ -50,11 +50,20 @@ async def create_waydroid_container(incus: Any,
     """
     name = config["name"]
     image = config.get("image", "images:ubuntu/22.04/cloud")
-    image_type = config.get("image_type", "VANILLA").upper()
+    image_type = config.get("image_type", "VANILLA")
+    if not isinstance(image_type, str) or image_type.upper() not in {"VANILLA", "GAPPS"}:
+        raise ValueError("image_type must be VANILLA or GAPPS")
+    image_type = image_type.upper()
+
     arch = config.get("arch", "x86_64")
+    if arch not in {"x86_64", "arm64"}:
+        raise ValueError("arch must be x86_64 or arm64")
+
     disk_size = config.get("disk_size", "40GB")
     project = config.get("project", "")
     enable_gpu = config.get("gpu", False)
+    if not isinstance(enable_gpu, bool):
+        raise ValueError("gpu must be a boolean")
 
     profiles = list(config.get("profiles", ["default", "waydroid"]))
     if enable_gpu and "gpu" not in profiles:

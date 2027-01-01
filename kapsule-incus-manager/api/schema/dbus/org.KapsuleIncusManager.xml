@@ -40,6 +40,17 @@
       <arg name="type"      type="s" direction="in"/>
       <arg name="instances" type="s" direction="out"/> <!-- JSON array -->
     </method>
+    
+    <!-- Waydroid Android-container management. Structured values are JSON. -->
+    <method name="ListWaydroidFleet">
+      <arg name="project" type="s" direction="in"/>
+      <arg name="status" type="s" direction="in"/>
+      <arg name="instances" type="s" direction="out"/>
+    </method>
+    <method name="CreateWaydroidContainer">
+      <arg name="config" type="s" direction="in"/>
+      <arg name="result" type="s" direction="out"/>
+    </method>
 
     <!--
       CreateInstance: config is a JSON-encoded InstanceConfig object.
