@@ -87,3 +87,32 @@ least-privilege, non-mutating capability/plan surface with explicit caller
 identity and negative tests. Existing general Incus management APIs are a
 separate security-hardening concern and must not be treated as safe merely
 because migration is not yet implemented.
+
+
+## Provisioning input audit — 2027-01-01
+
+A follow-up review of the merged source at
+757d4be38995ef0351dd7b5ac5ce1884b65840ef found additional input-handling
+risks that are separate from the D1–D5 transport decisions:
+
+- daemon/kim/provisioning/generic.py previously interpolated user_name,
+  user_uid, user_gid, and home into cloud-init shell command strings. These
+  values originate in request dictionaries; YAML serialization does not
+  make shell interpolation safe.
+- daemon/kim/provisioning/compose.py previously interpolated the caller's
+  name into systemd unit paths, descriptions, and runcmd entries using an
+  f-string-generated YAML document. Instance names therefore require strict
+  validation before use as filenames and service identifiers.
+- Provisioning routes accept untyped dictionaries and dispatch directly to
+  Incus operations. Existing tests primarily assert successful mock calls
+  and do not establish negative coverage for hostile input.
+- Generic assembly hooks and Compose workloads are intentionally executable
+  configuration. They must be treated as privileged code input and remain
+  unavailable to unauthenticated callers; escaping cannot make an intentionally
+  supplied hook or workload safe.
+
+Recommended remediation: strict type/range/character validation, argument-vector
+cloud-init commands for account and package operations, structured YAML
+serialization for Compose cloud-init, explicit opt-in for passwordless sudo,
+and negative tests. These are source-level findings, not proof of a live exploit
+or of the effective host deployment policy.

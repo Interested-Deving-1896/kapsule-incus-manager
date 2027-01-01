@@ -16,7 +16,9 @@ Covers the full incusbox lifecycle:
 
 from __future__ import annotations
 
+import re
 import textwrap
+from pathlib import PurePosixPath
 from typing import Any
 
 from ._base import (
@@ -29,6 +31,50 @@ from ._base import (
     usb_device,
 )
 
+
+# ── Input validation ──────────────────────────────────────────────────────────
+
+_USERNAME_RE = re.compile(r"[a-z_][a-z0-9_-]{0,31}\Z")
+_PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9+.-]*\Z")
+_INSTANCE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.-]{0,62}\Z")
+
+
+def _validate_instance_name(value: Any) -> str:
+    if not isinstance(value, str) or not _INSTANCE_RE.fullmatch(value):
+        raise ValueError("name must be a valid Incus instance name")
+    return value
+
+
+def _validate_account(user_name: Any, user_uid: Any, user_gid: Any,
+                      home: Any) -> tuple[str, int, int, str]:
+    if not isinstance(user_name, str) or not _USERNAME_RE.fullmatch(user_name):
+        raise ValueError("user_name must be a valid Linux account name")
+    if type(user_uid) is not int or not 1000 <= user_uid <= 60000:
+        raise ValueError("user_uid must be an integer between 1000 and 60000")
+    if type(user_gid) is not int or not 1000 <= user_gid <= 60000:
+        raise ValueError("user_gid must be an integer between 1000 and 60000")
+    if not isinstance(home, str) or not home.startswith("/") or any(
+        ord(ch) < 32 or ord(ch) == 127 for ch in home
+    ):
+        raise ValueError("home must be an absolute path without control characters")
+    home_path = PurePosixPath(home)
+    if ".." in home_path.parts:
+        raise ValueError("home must not contain parent-directory traversal")
+    return user_name, user_uid, user_gid, str(home_path)
+
+
+def _validate_packages(value: Any) -> list[str]:
+    if isinstance(value, str):
+        packages = value.split()
+    elif isinstance(value, list) and all(isinstance(item, str) for item in value):
+        packages = value
+    else:
+        raise ValueError("packages must be a list of package names or a string")
+    if any(not _PACKAGE_RE.fullmatch(item) for item in packages):
+        raise ValueError("package names contain unsupported characters")
+    return packages
+
+
 # ── Container create ──────────────────────────────────────────────────────────
 
 async def create_container(incus: Any, config: dict[str, Any]) -> dict[str, Any]:
@@ -39,14 +85,18 @@ async def create_container(incus: Any, config: dict[str, Any]) -> dict[str, Any]
       additional_packages, init_hooks, pre_init_hooks, nvidia,
       profiles, disk_size, volumes, project
     """
-    name = config["name"]
+    name = _validate_instance_name(config["name"])
     image = config.get("image", "images:ubuntu/24.04/cloud")
-    user_name = config.get("user_name", "user")
-    user_uid = config.get("user_uid", 1000)
-    user_gid = config.get("user_gid", 1000)
-    home = config.get("home", f"/home/{user_name}")
+    requested_user = config.get("user_name", "user")
+    user_name, user_uid, user_gid, home = _validate_account(
+        requested_user, config.get("user_uid", 1000), config.get("user_gid", 1000),
+        config.get("home", f"/home/{requested_user}"),
+    )
     hostname = config.get("hostname", name)
-    packages = config.get("additional_packages", [])
+    packages = _validate_packages(config.get("additional_packages", []))
+    allow_sudo = config.get("allow_sudo", False)
+    if not isinstance(allow_sudo, bool):
+        raise ValueError("allow_sudo must be a boolean")
     init_hooks = config.get("init_hooks", [])
     pre_init_hooks = config.get("pre_init_hooks", [])
     nvidia = config.get("nvidia", False)
@@ -62,24 +112,33 @@ async def create_container(incus: Any, config: dict[str, Any]) -> dict[str, Any]
         runcmd.extend(pre_init_hooks if isinstance(pre_init_hooks, list)
                       else [pre_init_hooks])
 
-    # Create the user inside the container
+    # Exec-form cloud-init commands prevent shell parsing of caller fields.
     runcmd += [
-        f"groupadd -g {user_gid} {user_name} || true",
-        f"useradd -u {user_uid} -g {user_gid} -m -d {home} -s /bin/bash {user_name} || true",
-        f"echo '{user_name} ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers.d/{user_name}",
+        ["groupadd", "--force", "--gid", str(user_gid), user_name],
+        ["useradd", "--uid", str(user_uid), "--gid", str(user_gid),
+         "--create-home", "--home-dir", home, "--shell", "/bin/bash", user_name],
     ]
 
     if packages:
-        pkg_list = packages if isinstance(packages, list) else packages.split()
-        runcmd.append(["apt-get", "install", "-y", "--no-install-recommends"] + pkg_list)
+        runcmd.append(["apt-get", "install", "-y", "--no-install-recommends"] + packages)
 
     if init_hooks:
         runcmd.extend(init_hooks if isinstance(init_hooks, list)
                       else [init_hooks])
 
+    write_files = None
+    if allow_sudo:
+        write_files = [{
+            "path": f"/etc/sudoers.d/{user_name}",
+            "content": f"{user_name} ALL=(ALL) NOPASSWD:ALL\n",
+            "owner": "root:root",
+            "permissions": "0440",
+        }]
+
     user_data = build_cloud_init(
         packages=["sudo", "bash-completion"],
         runcmd=runcmd,
+        write_files=write_files,
     )
 
     devices: dict[str, Any] = {}
@@ -119,7 +178,7 @@ async def assemble_container(incus: Any, name: str,
     shell integration.
     """
     project = config.get("project", "")
-    packages = config.get("packages", [])
+    packages = _validate_packages(config.get("packages", []))
     hooks = config.get("hooks", [])
     shell_integration = config.get("shell_integration", True)
 

@@ -7,7 +7,7 @@ service that watches docker-compose.yml for changes and reloads automatically.
 
 from __future__ import annotations
 
-import textwrap
+import re
 from typing import Any
 
 import yaml
@@ -15,8 +15,8 @@ import yaml
 
 async def deploy_compose(incus: Any, config: dict[str, Any]) -> dict[str, Any]:
     """Create an Incus container configured to run a docker-compose app."""
-    name        = config["name"]
-    compose_src = config["compose"]
+    name        = _validate_compose_name(config["name"])
+    compose_src = _validate_compose_source(config["compose"])
     image       = config.get("image", "images:ubuntu/24.04")
     _project    = config.get("project", "")  # reserved for future multi-project support
     disk_size   = config.get("disk_size", "20GB")
@@ -51,49 +51,67 @@ async def deploy_compose(incus: Any, config: dict[str, Any]) -> dict[str, Any]:
     return await incus.create_instance(instance_config)
 
 
+
+def _validate_compose_name(value: Any) -> str:
+    if not isinstance(value, str) or not re.fullmatch(
+        r"[A-Za-z0-9][A-Za-z0-9.-]{0,62}", value
+    ):
+        raise ValueError("name must be a valid Incus instance name")
+    return value
+
+
+def _validate_compose_source(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("compose must be a non-empty YAML string")
+    if len(value.encode("utf-8")) > 1_048_576:
+        raise ValueError("compose document exceeds the 1 MiB limit")
+    try:
+        parsed = yaml.safe_load(value)
+    except yaml.YAMLError as exc:
+        raise ValueError("compose must contain valid YAML") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError("compose document must be a YAML mapping")
+    return value
+
+
 def _build_cloud_init(name: str, compose_src: str) -> str:
-    """Generate cloud-init user-data that installs Docker and the compose watcher."""
-    return textwrap.dedent(f"""\
-        #cloud-config
-        package_update: true
-        packages:
-          - docker.io
-          - docker-compose-plugin
-        write_files:
-          - path: /appdata/docker-compose.yml
-            content: |
-{textwrap.indent(compose_src, "              ")}
-          - path: /etc/systemd/system/compose-{name}.service
-            content: |
-              [Unit]
-              Description=docker-compose app: {name}
-              After=docker.service
-              Requires=docker.service
-
-              [Service]
-              Type=simple
-              WorkingDirectory=/appdata
-              ExecStart=/usr/bin/docker compose up
-              ExecStop=/usr/bin/docker compose down
-              Restart=on-failure
-
-              [Install]
-              WantedBy=multi-user.target
-          - path: /etc/systemd/system/compose-{name}-watcher.path
-            content: |
-              [Unit]
-              Description=Watch docker-compose.yml for {name}
-
-              [Path]
-              PathModified=/appdata/docker-compose.yml
-
-              [Install]
-              WantedBy=multi-user.target
-        runcmd:
-          - systemctl daemon-reload
-          - systemctl enable --now compose-{name}.service
-          - systemctl enable --now compose-{name}-watcher.path
-    """)
+    """Generate cloud-init data using structured YAML serialization."""
+    name = _validate_compose_name(name)
+    compose_src = _validate_compose_source(compose_src)
+    service = f"compose-{name}"
+    service_unit = (
+        "[Unit]\n"
+        f"Description=docker-compose app: {name}\n"
+        "After=docker.service\nRequires=docker.service\n\n"
+        "[Service]\nType=simple\nWorkingDirectory=/appdata\n"
+        "ExecStart=/usr/bin/docker compose up\n"
+        "ExecStop=/usr/bin/docker compose down\nRestart=on-failure\n\n"
+        "[Install]\nWantedBy=multi-user.target\n"
+    )
+    watcher_unit = (
+        "[Unit]\n"
+        f"Description=Watch docker-compose.yml for {name}\n\n"
+        "[Path]\nPathModified=/appdata/docker-compose.yml\n\n"
+        "[Install]\nWantedBy=multi-user.target\n"
+    )
+    doc = {
+        "package_update": True,
+        "packages": ["docker.io", "docker-compose-plugin"],
+        "write_files": [
+            {"path": "/appdata/docker-compose.yml", "content": compose_src,
+             "owner": "root:root", "permissions": "0600"},
+            {"path": f"/etc/systemd/system/{service}.service",
+             "content": service_unit, "owner": "root:root", "permissions": "0644"},
+            {"path": f"/etc/systemd/system/{service}-watcher.path",
+             "content": watcher_unit, "owner": "root:root", "permissions": "0644"},
+        ],
+        "runcmd": [
+            ["systemctl", "daemon-reload"],
+            ["systemctl", "enable", "--now", f"{service}.service"],
+            ["systemctl", "enable", "--now", f"{service}-watcher.path"],
+        ],
+    }
+    return "#cloud-config\n" + yaml.safe_dump(doc, sort_keys=False)
 
 
 def convert_compose(compose_yaml: str) -> dict[str, Any]:
